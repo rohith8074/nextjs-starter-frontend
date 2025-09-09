@@ -2,6 +2,23 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+### Environment Setup
+
+Before running the application, you need to set up your environment variables:
+
+1. Create a `.env.local` file in the root directory
+2. Add the following environment variables:
+
+```bash
+# Supabase Configuration
+SUPABASE_URL=your_supabase_project_url_here
+SUPABASE_ANON_KEY=your_supabase_anon_key_here
+```
+
+Replace the placeholder values with your actual Supabase project credentials.
+
+### Running the Development Server
+
 First, run the development server:
 
 ```bash

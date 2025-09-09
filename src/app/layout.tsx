@@ -9,6 +9,11 @@ const dmSans = DM_Sans({
   weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900', '1000'],
 });
 
+export const metadata: Metadata = {
+  title: "Lyzr Agent",
+  description: "Powered by Lyzr AI",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
