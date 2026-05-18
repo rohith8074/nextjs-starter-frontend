@@ -69,6 +69,7 @@ function IntegrationLogo({ name }: { name: string }) {
   const url = LOGO_URLS[name];
   return (
     <div className="w-11 h-11 rounded-xl glass-card flex items-center justify-center flex-shrink-0">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       {url ? <img src={url} alt={name} className="w-6 h-6 object-contain" /> : <Globe className="w-5 h-5 text-muted-foreground" />}
     </div>
   );

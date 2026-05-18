@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Send, Bot, User, Loader2, Play, Search, AlertCircle, RefreshCw,
@@ -451,7 +451,7 @@ function SidebarSection({ title, icon: Icon, iconColor, count, children }: { tit
   );
 }
 
-export default function AgentConsole() {
+function AgentConsole() {
   const { messages, isStreaming, activeEvents, activeFiles, detectedSkills, detectedClient, sendMessage, stopStream } = useChatStream();
   const [input, setInput] = useState("");
   const [previewFile, setPreviewFile] = useState<string | null>(null);
@@ -668,5 +668,13 @@ export default function AgentConsole() {
         </SidebarSection>
       </div>
     </div>
+  );
+}
+
+export default function ConsolePage() {
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center text-muted-foreground text-sm">Loading...</div>}>
+      <AgentConsole />
+    </Suspense>
   );
 }

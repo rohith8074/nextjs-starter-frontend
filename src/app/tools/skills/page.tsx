@@ -1,9 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { Book, Zap, ClipboardList, FileSearch, BarChart3, Sparkles, ArrowRight } from "lucide-react";
+import { Book, Zap, ArrowRight } from "lucide-react";
+import type { ComponentType } from "react";
 
-const SKILLS: any[] = [];
+interface Skill {
+  id: string;
+  name: string;
+  icon: ComponentType<{ className?: string }>;
+  category: string;
+  categoryColor: string;
+  description: string;
+  integrations: string[];
+  href: string;
+}
+
+const SKILLS: Skill[] = [];
 
 export default function SkillsLibrary() {
   return (

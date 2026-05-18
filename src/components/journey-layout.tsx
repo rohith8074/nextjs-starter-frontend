@@ -9,7 +9,7 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
-import type { ActivityEvent, JourneyState } from "@/hooks/use-journey-stream";
+import type { JourneyState } from "@/hooks/use-journey-stream";
 
 const ICON_MAP: Record<string, React.ElementType> = {
   search: Search,
