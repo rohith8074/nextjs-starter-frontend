@@ -1,12 +1,28 @@
 import type { Metadata } from "next";
-import { DM_Sans } from 'next/font/google'
+import { Inter, Playfair_Display, JetBrains_Mono } from 'next/font/google';
 import "./globals.css";
 import StoreProvider from "./StoreProvider";
 import SidebarLayout from "@/components/sidebar/SidebarLayout";
 
-const dmSans = DM_Sans({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900', '1000'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+const playfairDisplay = Playfair_Display({
+  subsets: ["latin"],
+  weight: ['400', '500', '600', '700', '800', '900'],
+  variable: '--font-playfair',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ['400', '500'],
+  variable: '--font-jetbrains',
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
@@ -22,7 +38,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${dmSans.className} antialiased`}
+        className={`${inter.variable} ${playfairDisplay.variable} ${jetbrainsMono.variable} antialiased`}
       >
         <StoreProvider><SidebarLayout>{children}</SidebarLayout></StoreProvider>
       </body>

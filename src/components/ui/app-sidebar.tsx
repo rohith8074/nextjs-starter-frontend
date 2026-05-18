@@ -2,24 +2,21 @@
 
 import * as React from "react"
 import {
-    IconCamera,
-    IconChartBar,
     IconDashboard,
-    IconDatabase,
-    IconFileAi,
-    IconFileDescription,
-    IconFileWord,
-    IconFolder,
-    IconHelp,
-    IconListDetails,
-    IconReport,
-    IconSearch,
+    IconTerminal2,
+    IconPlugConnected,
     IconSettings,
-    IconUsers,
+    IconBook,
+    IconSitemap,
+    IconFolderOpen,
+    IconClipboardList,
+    IconFileSearch,
+    IconChartBar,
+    IconFileReport,
 } from "@tabler/icons-react"
 
-import { NavDocuments } from "@/components/ui/nav-documents"
 import { NavMain } from "@/components/ui/nav-main"
+import { NavJourneys } from "@/components/ui/nav-journeys"
 import { NavSecondary } from "@/components/ui/nav-secondary"
 import { NavUser } from "@/components/ui/nav-user"
 import {
@@ -32,121 +29,39 @@ import {
     SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import Logo from "../logo/Logo"
+import Link from "next/link"
 
 const data = {
     user: {
-        name: "shadcn",
-        email: "m@example.com",
+        name: "Consultant",
+        email: "consultant@lyzr.ai",
         avatar: "/avatars/shadcn.jpg",
     },
-    navMain: [
-        {
-            title: "Dashboard",
-            url: "#",
-            icon: IconDashboard,
-        },
-        {
-            title: "Lifecycle",
-            url: "#",
-            icon: IconListDetails,
-        },
-        {
-            title: "Analytics",
-            url: "#",
-            icon: IconChartBar,
-        },
-        {
-            title: "Projects",
-            url: "#",
-            icon: IconFolder,
-        },
-        {
-            title: "Team",
-            url: "#",
-            icon: IconUsers,
-        },
+    navTop: [
+        { title: "Dashboard",      url: "/",        icon: IconDashboard  },
+        { title: "Agent Console",  url: "/console", icon: IconTerminal2  },
     ],
-    navClouds: [
+    navJourneys: [
+        { title: "Survey Designer",         url: "/tools/skills/survey-designer",         icon: IconClipboardList },
+        { title: "Policy Analyzer",         url: "/tools/skills/policy-analyzer",         icon: IconFileSearch    },
+        { title: "Competitive Benchmarker", url: "/tools/skills/competitive-benchmarker", icon: IconChartBar      },
+        { title: "Synthesis & Recs",        url: "/tools/skills/synthesis-recommender",   icon: IconFileReport    },
+    ],
+    navTools: [
         {
-            title: "Capture",
-            icon: IconCamera,
-            isActive: true,
-            url: "#",
-            items: [
-                {
-                    title: "Active Proposals",
-                    url: "#",
-                },
-                {
-                    title: "Archived",
-                    url: "#",
-                },
-            ],
-        },
-        {
-            title: "Proposal",
-            icon: IconFileDescription,
-            url: "#",
-            items: [
-                {
-                    title: "Active Proposals",
-                    url: "#",
-                },
-                {
-                    title: "Archived",
-                    url: "#",
-                },
-            ],
-        },
-        {
-            title: "Prompts",
-            icon: IconFileAi,
-            url: "#",
-            items: [
-                {
-                    title: "Active Proposals",
-                    url: "#",
-                },
-                {
-                    title: "Archived",
-                    url: "#",
-                },
+            title: "Tools & Config",
+            url: "/tools",
+            icon: IconPlugConnected,
+            subItems: [
+                { title: "Skills Library",      url: "/tools/skills",        icon: IconBook         },
+                { title: "Integrations",        url: "/tools",               icon: IconPlugConnected },
+                { title: "Agent Architecture",  url: "/tools/architecture",  icon: IconSitemap      },
+                { title: "File System",         url: "/tools/files",         icon: IconFolderOpen   },
             ],
         },
     ],
     navSecondary: [
-        {
-            title: "Settings",
-            url: "#",
-            icon: IconSettings,
-        },
-        {
-            title: "Get Help",
-            url: "#",
-            icon: IconHelp,
-        },
-        {
-            title: "Search",
-            url: "#",
-            icon: IconSearch,
-        },
-    ],
-    documents: [
-        {
-            name: "Data Library",
-            url: "#",
-            icon: IconDatabase,
-        },
-        {
-            name: "Reports",
-            url: "#",
-            icon: IconReport,
-        },
-        {
-            name: "Word Assistant",
-            url: "#",
-            icon: IconFileWord,
-        },
+        { title: "Settings", url: "/settings", icon: IconSettings },
     ],
 }
 
@@ -156,21 +71,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton
-                            asChild
-                            className="data-[slot=sidebar-menu-button]:p-1.5!"
-                        >
-                            <a href="#">
+                        <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:p-1.5!">
+                            <Link href="/">
                                 <Logo />
                                 <span className="text-base font-semibold">Lyzr AI</span>
-                            </a>
+                            </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
             <SidebarContent>
-                <NavMain items={data.navMain} />
-                <NavDocuments items={data.documents} />
+                <NavMain items={data.navTop} />
+                <NavJourneys items={data.navJourneys} />
+                <NavMain items={data.navTools} />
                 <NavSecondary items={data.navSecondary} className="mt-auto" />
             </SidebarContent>
             <SidebarFooter>
