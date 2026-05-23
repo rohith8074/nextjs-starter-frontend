@@ -12,11 +12,13 @@ const SidebarLayout = ({ children }: { children: React.ReactNode }) => {
                 {
                     "--sidebar-width": "calc(var(--spacing) * 68)",
                     "--header-height": "calc(var(--spacing) * 12)",
+                    height: "100svh",
+                    overflow: "hidden",
                 } as React.CSSProperties
             }
         >
             <AppSidebar variant="sidebar" />
-            <SidebarInset>
+            <SidebarInset className="overflow-y-auto overflow-x-hidden">
                 <SiteHeader />
                 {children}
             </SidebarInset>

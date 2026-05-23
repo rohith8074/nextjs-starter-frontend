@@ -313,20 +313,20 @@ const COMPLIANCE_RULES = [
   { label: "Actuarial certification required for plan cost models", type: "escalation" },
 ];
 
+// TODO: Replace MOCK_FILE_CONTENT with real API calls to your file storage backend.
+// Fetch file content from your API: GET /api/files?path=<filePath>
+// Then render the markdown content in the prose-agent div below.
+const MOCK_FILE_CONTENT: Record<string, string> = {
+  "wtw-overview.md": "# Overview\n\nConnect your file storage backend to load this document.\n\nReplace `MOCK_FILE_CONTENT` in `console/page.tsx` with a real `fetch` call to your files API.",
+  "industry-benchmarks.md": "# Industry Benchmarks\n\nConnect your data backend to load real benchmark data for your industry and use case.",
+  "sample-policy.md": "# Sample Policy\n\nConnect your document storage to load real policy documents for analysis.",
+};
+
 function DataFilePreview({ fileName, onClose }: { fileName: string; onClose: () => void }) {
   const wsFile = WORKSPACE_FILES.find((f) => f.name === fileName);
   const filePath = wsFile ? `workspace/${wsFile.client}/${fileName}` : `knowledge/docs/${fileName}`;
-  const [fileContent, setFileContent] = useState<{ content: string } | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    setIsLoading(true);
-    fetch(`/api/agent/files?path=${encodeURIComponent(filePath)}`)
-      .then((r) => r.json())
-      .then(setFileContent)
-      .catch(() => setFileContent({ content: "Unable to load file preview." }))
-      .finally(() => setIsLoading(false));
-  }, [filePath]);
+  const content = MOCK_FILE_CONTENT[fileName] ?? `# ${fileName}\n\nConnect your file storage backend to load this file.\n\nFile path: \`${filePath}\``;
+  const isLoading = false;
 
   return (
     <motion.div
@@ -353,7 +353,7 @@ function DataFilePreview({ fileName, onClose }: { fileName: string; onClose: () 
             </div>
           ) : (
             <div className="prose-agent">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{fileContent?.content || "Unable to load file"}</ReactMarkdown>
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
             </div>
           )}
         </div>

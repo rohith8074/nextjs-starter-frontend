@@ -16,6 +16,52 @@ export interface JourneyState {
   error: string | null;
 }
 
+// ---------------------------------------------------------------------------
+// TODO: Replace the mock below with your real backend API call.
+//
+// The execute function should:
+//   1. POST FormData { skill, inputs, document? } to your journey endpoint
+//   2. Read the response as SSE (text/event-stream)
+//   3. Handle these event types:
+//        "activity"   — { action, icon, ts, filePath? }  → activity log
+//        "delta"      — { text: string }                  → output streaming
+//        "generating" — { action: string }                → status message
+//        "done"       — {}                                → stream complete
+//        "error"      — { error: string }                 → error message
+//
+// The hook interface (state, execute, reset, loadSampleData) stays the same.
+// ---------------------------------------------------------------------------
+
+const MOCK_ACTIVITIES: Omit<ActivityEvent, "ts">[] = [
+  { action: "Loading skill configuration", icon: "search" },
+  { action: "Reading knowledge base documents", icon: "book" },
+  { action: "Analyzing inputs and context", icon: "brain" },
+  { action: "Generating deliverable", icon: "cpu" },
+  { action: "Output complete", icon: "check" },
+];
+
+const MOCK_OUTPUT = `# Sample Deliverable
+
+This is a **sample output** from the skill journey runner.
+
+## Connecting Your Backend
+
+1. Open \`src/hooks/use-journey-stream.ts\`
+2. Replace the \`simulateMock\` block inside \`execute\` with a real \`fetch\` call
+3. Stream SSE events and call the same state setters
+
+### Expected SSE Event Format
+
+| Event | Payload |
+|-------|---------|
+| \`activity\` | \`{ action, icon, ts, filePath? }\` |
+| \`delta\` | \`{ text: string }\` |
+| \`done\` | \`{}\` |
+| \`error\` | \`{ error: string }\` |
+
+The component renders activity steps and streams output exactly as shown here.
+Once connected, each skill journey will run against your real AI backend.`;
+
 export function useJourneyStream() {
   const [state, setState] = useState<JourneyState>({
     isRunning: false,
@@ -23,82 +69,36 @@ export function useJourneyStream() {
     output: "",
     error: null,
   });
-  const abortRef = useRef<AbortController | null>(null);
+  const cancelledRef = useRef(false);
 
-  const execute = useCallback(async (skill: string, inputs: Record<string, unknown>, file?: File) => {
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
+  const execute = useCallback(async (_skill: string, _inputs: Record<string, unknown>, _file?: File) => {
+    cancelledRef.current = false;
     setState({ isRunning: true, activities: [], output: "", error: null });
 
-    try {
-      const formData = new FormData();
-      formData.append("skill", skill);
-      formData.append("inputs", JSON.stringify(inputs));
-      if (file) formData.append("document", file);
+    // ── Replace this block with your real API call ──────────────────────────
+    // const formData = new FormData();
+    // formData.append("skill", _skill);
+    // formData.append("inputs", JSON.stringify(_inputs));
+    // if (_file) formData.append("document", _file);
+    // const response = await fetch("/api/your/journey/execute", { method: "POST", body: formData });
+    // … read SSE stream and update state
+    // ───────────────────────────────────────────────────────────────────────
 
-      const response = await fetch("/api/agent/journey/execute", {
-        method: "POST",
-        body: formData,
-        signal: controller.signal,
-      });
+    // simulateMock — remove this block when connecting a real backend
+    for (const act of MOCK_ACTIVITIES) {
+      if (cancelledRef.current) return;
+      await new Promise(r => setTimeout(r, 400));
+      setState(s => ({ ...s, activities: [...s.activities, { ...act, ts: Date.now() }] }));
+    }
 
-      if (!response.ok) {
-        const err = await response.text();
-        setState(s => ({ ...s, isRunning: false, error: err }));
-        return;
-      }
+    for (let i = 0; i < MOCK_OUTPUT.length; i += 6) {
+      if (cancelledRef.current) return;
+      await new Promise(r => setTimeout(r, 15));
+      setState(s => ({ ...s, output: s.output + MOCK_OUTPUT.slice(i, i + 6) }));
+    }
 
-      const reader = response.body?.getReader();
-      if (!reader) {
-        setState(s => ({ ...s, isRunning: false, error: "No stream" }));
-        return;
-      }
-
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let currentEvent = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
-
-        for (const line of lines) {
-          if (line.startsWith("event: ")) {
-            currentEvent = line.slice(7);
-          } else if (line.startsWith("data: ") && currentEvent) {
-            try {
-              const data = JSON.parse(line.slice(6));
-              if (currentEvent === "activity") {
-                setState(s => ({ ...s, activities: [...s.activities, data as ActivityEvent] }));
-              } else if (currentEvent === "delta") {
-                setState(s => ({ ...s, output: s.output + (data.text as string) }));
-              } else if (currentEvent === "done") {
-                setState(s => ({ ...s, isRunning: false }));
-              } else if (currentEvent === "error") {
-                setState(s => ({ ...s, isRunning: false, error: data.error as string }));
-              } else if (currentEvent === "generating") {
-                setState(s => ({
-                  ...s,
-                  activities: [...s.activities, { action: (data.action as string) || "Generating deliverable...", icon: "cpu", ts: Date.now() }],
-                }));
-              }
-            } catch { /* ignore parse errors */ }
-            currentEvent = "";
-          }
-        }
-      }
-
+    if (!cancelledRef.current) {
       setState(s => ({ ...s, isRunning: false }));
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name !== "AbortError") {
-        setState(s => ({ ...s, isRunning: false, error: err.message }));
-      }
     }
   }, []);
 
@@ -107,7 +107,7 @@ export function useJourneyStream() {
   }, []);
 
   const reset = useCallback(() => {
-    abortRef.current?.abort();
+    cancelledRef.current = true;
     setState({ isRunning: false, activities: [], output: "", error: null });
   }, []);
 

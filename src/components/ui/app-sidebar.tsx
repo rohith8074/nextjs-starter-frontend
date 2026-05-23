@@ -13,6 +13,9 @@ import {
     IconFileSearch,
     IconChartBar,
     IconFileReport,
+    IconUsers,
+    IconChartHistogram,
+    IconGitBranch,
 } from "@tabler/icons-react"
 
 import { NavMain } from "@/components/ui/nav-main"
@@ -38,8 +41,12 @@ const data = {
         avatar: "/avatars/shadcn.jpg",
     },
     navTop: [
-        { title: "Dashboard",      url: "/",        icon: IconDashboard  },
-        { title: "Agent Console",  url: "/console", icon: IconTerminal2  },
+        { title: "Dashboard",      url: "/",           icon: IconDashboard       },
+        { title: "Analytics",      url: "/analytics",  icon: IconChartHistogram  },
+        { title: "Agent Console",  url: "/console",    icon: IconTerminal2       },
+    ],
+    navJira: [
+        { title: "Pipeline",       url: "/pipeline",   icon: IconGitBranch       },
     ],
     navJourneys: [
         { title: "Survey Designer",         url: "/tools/skills/survey-designer",         icon: IconClipboardList },
@@ -61,7 +68,8 @@ const data = {
         },
     ],
     navSecondary: [
-        { title: "Settings", url: "/settings", icon: IconSettings },
+        { title: "User Management", url: "/users",    icon: IconUsers    },
+        { title: "Settings",        url: "/settings", icon: IconSettings },
     ],
 }
 
@@ -83,6 +91,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarContent>
                 <NavMain items={data.navTop} />
                 <NavJourneys items={data.navJourneys} />
+                <NavJourneys items={data.navJira} label="JIRA Integration" />
                 <NavMain items={data.navTools} />
                 <NavSecondary items={data.navSecondary} className="mt-auto" />
             </SidebarContent>

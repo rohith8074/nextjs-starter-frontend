@@ -47,22 +47,14 @@ const CATEGORY_BG: Record<string, string> = {
   output: "bg-primary/[0.06]",
 };
 
+// TODO: Replace mock content with a real API call to your file storage backend.
+// Fetch file content from your API: GET /api/files?path=<filePath>
 function FilePreviewInline({ filePath }: { filePath: string }) {
-  const [content, setContent] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setLoading(true);
-    setError(null);
-    fetch(`/api/agent/files?path=${encodeURIComponent(filePath)}`)
-      .then(res => {
-        if (!res.ok) throw new Error(`File not found (${res.status})`);
-        return res.json();
-      })
-      .then(data => { setContent((data as { content: string }).content || ""); setLoading(false); })
-      .catch(err => { setError((err as Error).message); setLoading(false); });
-  }, [filePath]);
+  // Mock content — replace with: const [content, setContent] = useState<string | null>(null);
+  // then fetch from your backend and call setContent(data.content)
+  const content = `# ${filePath.split("/").pop()}\n\nConnect your file storage backend to load this file.\n\nPath: \`${filePath}\``;
+  const loading = false;
+  const error: string | null = null;
 
   return (
     <motion.div

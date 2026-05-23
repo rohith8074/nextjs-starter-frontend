@@ -2,21 +2,8 @@
 
 import { motion } from "framer-motion";
 import { Send, Mic, Paperclip, ArrowRight, ClipboardList, FileSearch, BarChart3, Sparkles } from "lucide-react";
-
-const INTEGRATIONS = [
-  { name: "Gmail",           domain: "gmail.com"           },
-  { name: "Google Calendar", domain: "calendar.google.com" },
-  { name: "Google Drive",    domain: "drive.google.com"    },
-  { name: "Slack",           domain: "slack.com"           },
-  { name: "LinkedIn",        domain: "linkedin.com"        },
-  { name: "Salesforce",      domain: "salesforce.com"      },
-  { name: "SAP",             domain: "sap.com"             },
-  { name: "UKG",             domain: "ukg.com"             },
-  { name: "Greenhouse",      domain: "greenhouse.io"       },
-  { name: "Deel",            domain: "deel.com"            },
-  { name: "ADP",             domain: "adp.com"             },
-];
 import Link from "next/link";
+import { useEnabledIntegrations } from "@/hooks/use-enabled-integrations";
 import { cn } from "@/lib/utils";
 import type { SuggestedAction } from "@/lib/types";
 
@@ -41,6 +28,7 @@ interface SearchBarProps {
 }
 
 export function SearchBar({ query, onChange, onSubmit, suggestedActions }: SearchBarProps) {
+  const { enabledList, hydrated } = useEnabledIntegrations();
   return (
     <div className="mt-6 w-full max-w-2xl">
       {/* Input */}
@@ -70,20 +58,22 @@ export function SearchBar({ query, onChange, onSubmit, suggestedActions }: Searc
         </div>
       </div>
 
-      {/* Integrations strip */}
-      <div className="mt-3 flex items-center gap-2.5 flex-wrap justify-center">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/40 mr-1">Integrated Systems</span>
-        {INTEGRATIONS.map((intg) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={intg.name}
-            src={`https://www.google.com/s2/favicons?domain=${intg.domain}&sz=32`}
-            alt={intg.name}
-            title={intg.name}
-            className="w-5 h-5 rounded object-contain opacity-60 hover:opacity-100 transition-opacity"
-          />
-        ))}
-      </div>
+      {/* Dynamic Integrated Systems strip */}
+      {hydrated && enabledList.length > 0 && (
+        <div className="mt-3 flex items-center gap-2.5 flex-wrap justify-center">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/40 mr-1">Integrated Systems</span>
+          {enabledList.map((tool) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={tool.id}
+              src={tool.logo}
+              alt={tool.name}
+              title={tool.name}
+              className="w-5 h-5 rounded object-contain opacity-60 hover:opacity-100 transition-opacity"
+            />
+          ))}
+        </div>
+      )}
 
       {/* Quick action chips */}
       <div className="flex flex-wrap justify-center gap-2 mt-3">

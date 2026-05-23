@@ -1,338 +1,764 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Plug, Circle, ExternalLink, ArrowRight, Loader2, Zap, Globe, Shield,
-  RefreshCw, Lock, Key, Clock, CheckCircle2, AlertCircle,
+  Plug, ExternalLink, Loader2, Zap, Shield,
+  Lock, Key, CheckCircle2, AlertCircle,
+  Clock, ChevronDown, Search, Globe, ArrowRight, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useEnabledIntegrations } from "@/hooks/use-enabled-integrations";
 
-interface Integration {
+/* ─── Types ──────────────────────────────────────────────── */
+
+type Status = "connected" | "pending" | "requires_setup" | "available";
+
+interface ReadyTool {
+  id: string;
   name: string;
-  status: string;
-  description: string;
+  logo: string;
   category: string;
-  authType?: string;
-  oauthScopes?: string[];
-  actions?: string[];
-  useInSkills?: string[];
-  connectionId?: string | null;
-  composioStatus?: string | null;
-}
-
-interface IntegrationsData {
-  provider: string;
-  authModel: string;
-  composioConfigured: boolean;
   description: string;
-  integrations: Integration[];
+  authType: "oauth2" | "api_key" | "oauth2_or_api_key";
+  authNote: string;
+  scopes: string[];
+  actions: string[];
+  docsUrl: string;
+  status?: Status;
 }
 
-const LOGO_URLS: Record<string, string> = {
-  perplexity: "https://cdn.simpleicons.org/perplexity/1FB8CD",
-  gmail: "https://cdn.simpleicons.org/gmail/EA4335",
-  "google-sheets": "https://cdn.simpleicons.org/googlesheets/34A853",
-  slack: "https://cdn.simpleicons.org/slack/4A154B",
-  notion: "https://cdn.simpleicons.org/notion/000000",
-  github: "https://cdn.simpleicons.org/github/181717",
-  linear: "https://cdn.simpleicons.org/linear/5E6AD2",
-  salesforce: "https://cdn.simpleicons.org/salesforce/00A1E0",
-  jira: "https://cdn.simpleicons.org/jira/0052CC",
-  "google-drive": "https://cdn.simpleicons.org/googledrive/4285F4",
-  airtable: "https://cdn.simpleicons.org/airtable/18BFFF",
+/* ─── Ready Tools Data ───────────────────────────────────── */
+
+const READY_TOOLS: ReadyTool[] = [
+  {
+    id: "calendly",
+    name: "Calendly",
+    logo: "https://cdn.simpleicons.org/calendly/006BFF",
+    category: "scheduling",
+    description: "Automate scheduling workflows — create booking links, sync invitee details, and send smart reminders without back-and-forth.",
+    authType: "oauth2_or_api_key",
+    authNote: "API key or OAuth via Calendly",
+    scopes: [],
+    actions: [
+      "Create and share booking links",
+      "Retrieve user schedules and availability",
+      "Sync invitee details into your workflow",
+      "Send automated scheduling reminders",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/calendly.md",
+  },
+  {
+    id: "clickup",
+    name: "ClickUp",
+    logo: "https://cdn.simpleicons.org/clickup/7B68EE",
+    category: "productivity",
+    description: "Manage tasks, projects, and team workloads — create tasks, set priorities, assign to team members, and track progress programmatically.",
+    authType: "api_key",
+    authNote: "Personal API token or team key",
+    scopes: [],
+    actions: [
+      "Create and update tasks",
+      "Set due dates and priorities",
+      "Assign tasks to team members",
+      "Fetch task progress and status",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/clickup.md",
+  },
+  {
+    id: "discord",
+    name: "Discord",
+    logo: "https://cdn.simpleicons.org/discord/5865F2",
+    category: "communication",
+    description: "Send messages, moderate channels, summarize threads, and trigger agent workflows from any Discord server.",
+    authType: "oauth2",
+    authNote: "Bot token with server permissions",
+    scopes: ["Read Messages", "Send Messages", "Manage Webhooks"],
+    actions: [
+      "Send and read channel messages",
+      "Summarize conversation threads",
+      "Moderate and manage channels",
+      "Trigger workflows from Discord events",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/discord.md",
+  },
+  {
+    id: "github",
+    name: "GitHub",
+    logo: "https://cdn.simpleicons.org/github/181717",
+    category: "development",
+    description: "Interact with repositories, issues, and pull requests — monitor commits, manage webhooks, and automate code-related workflows.",
+    authType: "oauth2",
+    authNote: "GitHub OAuth",
+    scopes: ["repo", "workflow", "read:user"],
+    actions: [
+      "Read and update repositories",
+      "Create and manage issues & PRs",
+      "Monitor commits and branches",
+      "Set up and manage webhooks",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/github.md",
+  },
+  {
+    id: "gmail",
+    name: "Gmail",
+    logo: "https://cdn.simpleicons.org/gmail/EA4335",
+    category: "communication",
+    description: "Compose, send, read, and search emails. Attach files and automate email-based workflows with full inbox access.",
+    authType: "oauth2",
+    authNote: "Google OAuth",
+    scopes: ["gmail.readonly", "gmail.send", "gmail.compose"],
+    actions: [
+      "Compose and send emails",
+      "Read and search inbox",
+      "Attach and manage files",
+      "Filter and label messages",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/gmail.md",
+  },
+  {
+    id: "google-calendar",
+    name: "Google Calendar",
+    logo: "https://cdn.simpleicons.org/googlecalendar/4285F4",
+    category: "scheduling",
+    description: "Create and update events, check availability, and manage recurring meetings across Google Calendar accounts.",
+    authType: "oauth2",
+    authNote: "Google OAuth",
+    scopes: ["calendar.readonly", "calendar.events"],
+    actions: [
+      "Create and update calendar events",
+      "Check user availability",
+      "Manage recurring events",
+      "Send event invitations",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/googlecalender.md",
+  },
+  {
+    id: "google-drive",
+    name: "Google Drive",
+    logo: "https://cdn.simpleicons.org/googledrive/4285F4",
+    category: "storage",
+    description: "Access, read, and upload files across Docs, Sheets, and PDFs. Use Drive as live memory for your agents.",
+    authType: "oauth2",
+    authNote: "Google OAuth with file scopes",
+    scopes: ["drive.readonly", "drive.file", "drive.metadata.readonly"],
+    actions: [
+      "List and access files & folders",
+      "Read Docs, Sheets, and PDFs",
+      "Upload and update files",
+      "Use Drive as persistent agent memory",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/googledrive.md",
+  },
+  {
+    id: "google-tasks",
+    name: "Google Tasks",
+    logo: "https://cdn.simpleicons.org/googletasks/0B8043",
+    category: "productivity",
+    description: "Add, remove, and manage tasks with due dates, priorities, and nested subtasks across any Google Task list.",
+    authType: "oauth2",
+    authNote: "Google OAuth",
+    scopes: ["tasks", "tasks.readonly"],
+    actions: [
+      "Add and remove tasks",
+      "Set due dates and priorities",
+      "Create nested subtasks",
+      "Set and manage task reminders",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/googletasks.md",
+  },
+  {
+    id: "notion",
+    name: "Notion",
+    logo: "https://cdn.simpleicons.org/notion/000000",
+    category: "productivity",
+    description: "Read and summarize pages, create and update databases, and extract structured data from any Notion workspace.",
+    authType: "api_key",
+    authNote: "Notion API token (personal or workspace)",
+    scopes: [],
+    actions: [
+      "Read and summarize pages",
+      "Create and update pages",
+      "Query and update databases",
+      "Extract structured data from blocks",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/notion.md",
+  },
+  {
+    id: "outlook",
+    name: "Outlook",
+    logo: "https://cdn.simpleicons.org/microsoftoutlook/0078D4",
+    category: "communication",
+    description: "Send and receive emails, filter inbox, and create calendar events — all via Microsoft Graph API.",
+    authType: "oauth2",
+    authNote: "Azure AD OAuth (Microsoft Graph)",
+    scopes: ["mail.read", "mail.send", "calendars.readwrite"],
+    actions: [
+      "Send and receive emails",
+      "Filter and search inbox",
+      "Create calendar events",
+      "Manage contacts and folders",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/outlook.md",
+  },
+  {
+    id: "perplexity",
+    name: "Perplexity AI",
+    logo: "https://cdn.simpleicons.org/perplexity/1FB8CD",
+    category: "ai",
+    description: "Get real-time, web-sourced answers with citations. Give agents the ability to search and reason over live web content.",
+    authType: "api_key",
+    authNote: "Perplexity API key",
+    scopes: [],
+    actions: [
+      "Real-time web search with citations",
+      "Answer complex research questions",
+      "Summarize live web content",
+      "Source attribution for all answers",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/perplexity.md",
+  },
+  {
+    id: "slack",
+    name: "Slack",
+    logo: "https://cdn.simpleicons.org/slack/4A154B",
+    category: "communication",
+    description: "Post messages, send DMs, summarize threads, and listen for triggers from any Slack workspace.",
+    authType: "oauth2",
+    authNote: "Slack App credentials",
+    scopes: ["channels:read", "chat:write", "im:write", "channels:history"],
+    actions: [
+      "Post messages to channels",
+      "Send direct messages",
+      "Summarize threads",
+      "Listen for triggers and mentions",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/slack.md",
+  },
+  {
+    id: "spotify",
+    name: "Spotify",
+    logo: "https://cdn.simpleicons.org/spotify/1DB954",
+    category: "media",
+    description: "Control playback, access playlists, search tracks, and create or update playlists programmatically.",
+    authType: "oauth2",
+    authNote: "Spotify OAuth",
+    scopes: ["user-read-private", "user-library-read", "user-modify-playback-state", "playlist-modify-public"],
+    actions: [
+      "Play, pause, skip, and resume tracks",
+      "Access playlists and liked songs",
+      "Search tracks and artists",
+      "Create and update playlists",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/spotify.md",
+  },
+  {
+    id: "twitter",
+    name: "Twitter (X)",
+    logo: "https://cdn.simpleicons.org/x/000000",
+    category: "communication",
+    description: "Post tweets, monitor hashtags and mentions, retrieve thread engagement, and auto-respond to DMs.",
+    authType: "oauth2",
+    authNote: "Twitter Developer v2 tokens",
+    scopes: ["tweet.read", "tweet.write", "dm.read", "dm.write"],
+    actions: [
+      "Post tweets and replies",
+      "Retrieve thread engagement",
+      "Monitor hashtags and mentions",
+      "Auto-respond to DMs",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/twitter.md",
+  },
+  {
+    id: "youtube",
+    name: "YouTube",
+    logo: "https://cdn.simpleicons.org/youtube/FF0000",
+    category: "media",
+    description: "Search videos, fetch metadata (views, likes, comments), retrieve captions, and schedule content publishing.",
+    authType: "oauth2_or_api_key",
+    authNote: "YouTube Data API key or OAuth (Data API v3)",
+    scopes: ["youtube.readonly", "youtube.upload", "youtube.force-ssl"],
+    actions: [
+      "Search and discover videos",
+      "Fetch video metadata and analytics",
+      "Retrieve captions and transcripts",
+      "Schedule content publishing",
+    ],
+    docsUrl: "https://docs.lyzr.ai/agent-lab/tools/ready/youtube.md",
+  },
+];
+
+/* ─── Category config ────────────────────────────────────── */
+
+const CATEGORIES = [
+  { id: "all",           label: "All",            count: READY_TOOLS.length },
+  { id: "communication", label: "Communication",  count: READY_TOOLS.filter(t => t.category === "communication").length },
+  { id: "productivity",  label: "Productivity",   count: READY_TOOLS.filter(t => t.category === "productivity").length  },
+  { id: "scheduling",    label: "Scheduling",     count: READY_TOOLS.filter(t => t.category === "scheduling").length    },
+  { id: "development",   label: "Development",    count: READY_TOOLS.filter(t => t.category === "development").length   },
+  { id: "storage",       label: "Storage",        count: READY_TOOLS.filter(t => t.category === "storage").length       },
+  { id: "media",         label: "Media",          count: READY_TOOLS.filter(t => t.category === "media").length         },
+  { id: "ai",            label: "AI & Research",  count: READY_TOOLS.filter(t => t.category === "ai").length            },
+];
+
+const CATEGORY_COLORS: Record<string, string> = {
+  communication: "text-blue-600 bg-blue-50 border-blue-100",
+  productivity:  "text-violet-600 bg-violet-50 border-violet-100",
+  scheduling:    "text-amber-600 bg-amber-50 border-amber-100",
+  development:   "text-slate-600 bg-slate-100 border-slate-200",
+  storage:       "text-teal-600 bg-teal-50 border-teal-100",
+  media:         "text-rose-600 bg-rose-50 border-rose-100",
+  ai:            "text-cyan-600 bg-cyan-50 border-cyan-100",
 };
 
-const CATEGORY_LABELS: Record<string, string> = {
-  research: "Research & Intelligence",
-  communication: "Communication",
-  data: "Data & Storage",
-  knowledge: "Knowledge",
-  development: "Development",
-  "project-management": "Project Management",
-  crm: "CRM & Sales",
+const STATUS_CONFIG: Record<Status, { label: string; color: string; bg: string; icon: React.ComponentType<{ className?: string }> }> = {
+  connected:      { label: "Connected",     color: "text-success",          bg: "bg-success/10",     icon: CheckCircle2 },
+  pending:        { label: "Pending",       color: "text-blue-600",          bg: "bg-blue-500/10",    icon: Clock       },
+  requires_setup: { label: "Setup needed",  color: "text-warning",           bg: "bg-warning/10",     icon: AlertCircle },
+  available:      { label: "Available",     color: "text-muted-foreground",  bg: "bg-black/[0.04]",   icon: Zap         },
 };
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string; icon: React.ComponentType<{ className?: string }> }> = {
-  connected: { label: "Connected", color: "text-success", bgColor: "bg-success/10", icon: CheckCircle2 },
-  pending: { label: "Pending", color: "text-blue-600", bgColor: "bg-blue-500/10", icon: Clock },
-  requires_setup: { label: "Not Connected", color: "text-warning", bgColor: "bg-warning/10", icon: AlertCircle },
-  available: { label: "Available", color: "text-muted-foreground", bgColor: "bg-black/[0.04]", icon: Circle },
+const AUTH_LABEL: Record<string, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
+  oauth2:             { label: "OAuth 2.0",           icon: Lock },
+  api_key:            { label: "API Key",             icon: Key  },
+  oauth2_or_api_key:  { label: "OAuth 2.0 / API Key", icon: Lock },
 };
 
-const AUTH_LABELS: Record<string, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
-  oauth2: { label: "OAuth 2.0", icon: Lock },
-  api_key: { label: "API Key", icon: Key },
-};
+/* ─── Logo ───────────────────────────────────────────────── */
 
-function IntegrationLogo({ name }: { name: string }) {
-  const url = LOGO_URLS[name];
+function ToolLogo({ tool }: { tool: ReadyTool }) {
+  const [err, setErr] = useState(false);
   return (
-    <div className="w-11 h-11 rounded-xl glass-card flex items-center justify-center flex-shrink-0">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url ? <img src={url} alt={name} className="w-6 h-6 object-contain" /> : <Globe className="w-5 h-5 text-muted-foreground" />}
+    <div className="w-11 h-11 rounded-xl glass-card flex items-center justify-center flex-shrink-0 bg-white">
+      {!err
+        ? <img src={tool.logo} alt={tool.name} className="w-6 h-6 object-contain"
+               onError={() => setErr(true)} />
+        : <Globe className="w-5 h-5 text-muted-foreground" />
+      }
     </div>
   );
 }
 
-function IntegrationCard({ integration, onConnect }: { integration: Integration; onConnect: (name: string) => void }) {
-  const statusCfg = STATUS_CONFIG[integration.status] || STATUS_CONFIG.available;
+/* ─── Integration Card ───────────────────────────────────── */
+
+function Toggle({ on, onChange }: { on: boolean; onChange: () => void }) {
+  return (
+    <button
+      onClick={e => { e.stopPropagation(); onChange(); }}
+      title={on ? "Disable integration" : "Enable integration"}
+      className={cn(
+        "relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors duration-200 focus:outline-none",
+        on ? "bg-primary" : "bg-black/[0.12]"
+      )}
+    >
+      <span className={cn(
+        "inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform duration-200",
+        on ? "translate-x-4" : "translate-x-0.5"
+      )} />
+    </button>
+  );
+}
+
+function IntegrationCard({
+  tool, isExpanded, onToggle, onConnect, connecting, enabled, onEnableToggle,
+}: {
+  tool: ReadyTool;
+  isExpanded: boolean;
+  onToggle: () => void;
+  onConnect: (id: string) => void;
+  connecting: string | null;
+  enabled: boolean;
+  onEnableToggle: (id: string) => void;
+}) {
+  const status    = tool.status ?? "available";
+  const statusCfg = STATUS_CONFIG[status];
   const StatusIcon = statusCfg.icon;
-  const authCfg = AUTH_LABELS[integration.authType || "oauth2"] || AUTH_LABELS.oauth2;
-  const AuthIcon = authCfg.icon;
-  const isConnected = integration.status === "connected";
+  const authCfg   = AUTH_LABEL[tool.authType];
+  const AuthIcon  = authCfg.icon;
+  const catColor  = CATEGORY_COLORS[tool.category] ?? "text-muted-foreground bg-black/[0.04] border-transparent";
+  const isConnected = status === "connected";
 
   return (
     <motion.div
+      layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       className={cn(
-        "group relative rounded-xl p-5 transition-all duration-200 glass-card",
-        isConnected && "ring-1 ring-success/20",
-        integration.status === "pending" && "ring-1 ring-blue-500/15",
-        integration.status === "requires_setup" && "ring-1 ring-warning/10"
+        "rounded-xl transition-all duration-200 glass-card overflow-hidden",
+        enabled           && "ring-2 ring-primary/30 bg-primary/[0.02]",
+        isConnected       && "ring-1 ring-success/20",
+        status === "pending" && "ring-1 ring-blue-500/15",
+        isExpanded && !enabled && "ring-1 ring-primary/20",
       )}
     >
-      <div className="flex items-start gap-4">
-        <IntegrationLogo name={integration.name} />
+      {/* ── Card header (always visible) ── */}
+      <div
+        onClick={onToggle}
+        role="button"
+        tabIndex={0}
+        onKeyDown={e => (e.key === "Enter" || e.key === " ") && onToggle()}
+        className="w-full flex items-start gap-4 p-5 text-left hover:bg-black/[0.01] transition-colors cursor-pointer"
+      >
+        <ToolLogo tool={tool} />
+
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <h3 className="text-sm font-semibold text-foreground capitalize">{integration.name.replace(/-/g, " ")}</h3>
-            <span className={cn("flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full", statusCfg.color, statusCfg.bgColor)}>
-              <StatusIcon className="w-2.5 h-2.5" /> {statusCfg.label}
+          <div className="flex items-center gap-2 flex-wrap mb-1">
+            <h3 className="text-sm font-semibold text-foreground">{tool.name}</h3>
+            <span className={cn(
+              "text-[10px] font-semibold px-2 py-0.5 rounded-full border flex items-center gap-1",
+              statusCfg.color, statusCfg.bg
+            )}>
+              <StatusIcon className="w-2.5 h-2.5" />
+              {statusCfg.label}
             </span>
           </div>
-          <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 mb-2">{integration.description}</p>
+
+          <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 mb-2.5">
+            {tool.description}
+          </p>
+
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-medium text-muted-foreground/60 bg-black/[0.03] px-2 py-0.5 rounded-lg">
-              {CATEGORY_LABELS[integration.category] || integration.category}
+            <span className={cn("text-[10px] font-medium px-2 py-0.5 rounded-md border capitalize", catColor)}>
+              {tool.category === "ai" ? "AI & Research" : tool.category}
             </span>
-            <span className="flex items-center gap-1 text-[10px] text-muted-foreground/50">
-              <AuthIcon className="w-2.5 h-2.5" /> {authCfg.label}
+            <span className="flex items-center gap-1 text-[10px] text-muted-foreground/60">
+              <AuthIcon className="w-2.5 h-2.5" />
+              {authCfg.label}
             </span>
-            {integration.actions && integration.actions.length > 0 && (
-              <span className="text-[10px] text-muted-foreground/40">
-                {integration.actions.length} action{integration.actions.length > 1 ? "s" : ""}
-              </span>
-            )}
-            {isConnected && integration.composioStatus && (
-              <span className="text-[10px] text-success/60 font-mono">{integration.composioStatus}</span>
-            )}
-            {(integration.status === "requires_setup" || integration.status === "available") && (
-              <button onClick={() => onConnect(integration.name)} className="text-[10px] font-semibold text-primary hover:text-primary/80 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity ml-auto">
-                Connect via Composio <ArrowRight className="w-3 h-3" />
-              </button>
-            )}
+            <span className="text-[10px] text-muted-foreground/40">
+              {tool.actions.length} actions
+            </span>
           </div>
         </div>
+
+        <div className="flex flex-col items-end gap-1 flex-shrink-0 ml-1">
+          <Toggle on={enabled} onChange={() => onEnableToggle(tool.id)} />
+          {enabled && (
+            <span className="text-[9px] font-semibold text-primary whitespace-nowrap">
+              On Dashboard
+            </span>
+          )}
+        </div>
+        <ChevronDown className={cn(
+          "w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5 transition-transform duration-200",
+          isExpanded && "rotate-180"
+        )} />
       </div>
+
+      {/* ── Expanded detail panel ── */}
+      <AnimatePresence>
+        {isExpanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="px-5 pb-5 border-t border-black/[0.05]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-4">
+                {/* Actions */}
+                <div>
+                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-2.5">
+                    What this tool can do
+                  </p>
+                  <ul className="space-y-1.5">
+                    {tool.actions.map(action => (
+                      <li key={action} className="flex items-start gap-2 text-xs text-foreground">
+                        <span className="w-4 h-4 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-primary block" />
+                        </span>
+                        {action}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Auth & permissions */}
+                <div>
+                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-2.5">
+                    Auth & Permissions
+                  </p>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-xs">
+                      <AuthIcon className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                      <span className="text-foreground font-medium">{authCfg.label}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{tool.authNote}</p>
+
+                    {tool.scopes.length > 0 && (
+                      <div className="pt-1">
+                        <p className="text-[10px] font-medium text-muted-foreground/70 mb-1.5">Required scopes</p>
+                        <div className="flex flex-wrap gap-1">
+                          {tool.scopes.map(scope => (
+                            <span key={scope}
+                              className="text-[10px] font-mono text-muted-foreground bg-black/[0.04] px-1.5 py-0.5 rounded border border-black/[0.04]">
+                              {scope}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Action row */}
+              <div className="flex items-center gap-2 mt-4 pt-3 border-t border-black/[0.05]">
+                {isConnected ? (
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-success">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Connected and ready to use
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => onConnect(tool.id)}
+                    disabled={connecting === tool.id}
+                    className="flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-xs font-semibold rounded-lg hover:opacity-90 transition-opacity disabled:opacity-60"
+                  >
+                    {connecting === tool.id
+                      ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      : <Plug className="w-3.5 h-3.5" />
+                    }
+                    {connecting === tool.id ? "Connecting…" : "Connect Integration"}
+                  </button>
+                )}
+
+                <a
+                  href={tool.docsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors ml-auto"
+                >
+                  View Docs <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }
 
-type FilterKey = "all" | "connected" | "requires_setup" | "available";
+/* ─── Page ───────────────────────────────────────────────── */
 
-export default function ToolsConfig() {
-  const [filter, setFilter] = useState<FilterKey>("all");
+export default function IntegrationsPage() {
+  const [category,   setCategory]   = useState("all");
+  const [search,     setSearch]     = useState("");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<string | null>(null);
-  const [data, setData] = useState<IntegrationsData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // TODO: Replace with real status fetched from your integrations backend
+  const [liveStatus] = useState<Record<string, Status>>({});
+  const composioOk = false;
+  const loading = false;
 
-  const refetch = useCallback(async () => {
-    try {
-      const res = await fetch("/api/agent/integrations");
-      const json = await res.json();
-      setData(json);
-    } catch (e) {
-      console.error("Failed to fetch integrations", e);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const { isEnabled, toggle: toggleEnabled, enabledList } = useEnabledIntegrations();
 
-  useEffect(() => {
-    refetch();
-    const interval = setInterval(refetch, 30000);
-    return () => clearInterval(interval);
-  }, [refetch]);
-
-  const integrations = data?.integrations || [];
-  const filtered = filter === "all" ? integrations : integrations.filter((i) => i.status === filter);
-
-  const connectedCount = integrations.filter((i) => i.status === "connected").length;
-  const pendingCount = integrations.filter((i) => i.status === "pending").length;
-  const setupCount = integrations.filter((i) => i.status === "requires_setup").length;
-  const availableCount = integrations.filter((i) => i.status === "available").length;
-
-  async function handleConnect(appName: string) {
-    setConnecting(appName);
-    try {
-      const res = await fetch("/api/agent/integrations/connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ appName, redirectUrl: window.location.href }),
-      });
-      const result = await res.json();
-      if (result.redirectUrl) {
-        window.open(result.redirectUrl, "_blank", "width=600,height=700");
-        setTimeout(() => refetch(), 5000);
-      }
-    } catch (e) {
-      console.error("Connect failed:", e);
-    } finally {
-      setConnecting(null);
-    }
+  // TODO: Replace with your OAuth/API-key connection flow
+  // POST to your backend with { appName: id } and redirect to the OAuth URL returned
+  async function handleConnect(id: string) {
+    setConnecting(id);
+    // Simulate brief loading, then clear
+    await new Promise(r => setTimeout(r, 800));
+    setConnecting(null);
   }
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <Loader2 className="w-6 h-6 animate-spin text-primary" />
-      </div>
-    );
-  }
+  // Merge live status into static tools
+  const tools: ReadyTool[] = READY_TOOLS.map(t => ({
+    ...t,
+    status: liveStatus[t.id] ?? "available",
+  }));
+
+  // Filter
+  const filtered = tools.filter(t => {
+    const matchCat  = category === "all" || t.category === category;
+    const q         = search.toLowerCase();
+    const matchSearch = !q ||
+      t.name.toLowerCase().includes(q) ||
+      t.description.toLowerCase().includes(q) ||
+      t.actions.some(a => a.toLowerCase().includes(q));
+    return matchCat && matchSearch;
+  });
+
+  const connectedCount = tools.filter(t => t.status === "connected").length;
 
   return (
     <div className="p-4 md:p-8 max-w-5xl mx-auto">
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-1">
-          <Plug className="w-6 h-6 text-primary" />
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Tools & Config</h1>
-          {data?.composioConfigured && (
-            <span className="flex items-center gap-1 text-[10px] font-medium text-success bg-success/10 px-2 py-0.5 rounded-full ml-auto">
-              <CheckCircle2 className="w-2.5 h-2.5" /> Composio API Connected
-            </span>
-          )}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Live connection status from Composio — managed OAuth, API keys, and tool execution
-        </p>
-      </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div className="glass-card rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <Zap className="w-4 h-4 text-primary" />
-            <span className="text-xs font-semibold text-foreground">Integration Provider</span>
-          </div>
-          <p className="text-lg font-bold text-foreground capitalize">{data?.provider || "Composio"}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">1000+ tools via Model Context Protocol</p>
-        </div>
-        <div className="glass-card rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <Lock className="w-4 h-4 text-primary" />
-            <span className="text-xs font-semibold text-foreground">Auth Model</span>
-          </div>
-          <p className="text-lg font-bold text-foreground capitalize">{(data?.authModel || "oauth-per-user").replace(/-/g, " ")}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Composio manages OAuth flows and token refresh</p>
-        </div>
-        <div className="glass-card rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <RefreshCw className="w-4 h-4 text-primary" />
-            <span className="text-xs font-semibold text-foreground">Live Status</span>
-          </div>
-          <div className="flex items-center gap-4 mt-1">
-            <div>
-              <p className="text-xl font-bold text-success">{connectedCount}</p>
-              <p className="text-[10px] text-muted-foreground">Connected</p>
-            </div>
-            {pendingCount > 0 && (
-              <>
-                <div className="h-8 w-px bg-black/[0.06]" />
-                <div>
-                  <p className="text-xl font-bold text-blue-600">{pendingCount}</p>
-                  <p className="text-[10px] text-muted-foreground">Pending</p>
-                </div>
-              </>
+      {/* ── Header ── */}
+      <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <div className="flex items-center gap-3 mb-1">
+            <Plug className="w-6 h-6 text-primary" />
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Integrations</h1>
+            {composioOk && (
+              <span className="flex items-center gap-1 text-[10px] font-medium text-success bg-success/10 px-2 py-0.5 rounded-full">
+                <CheckCircle2 className="w-2.5 h-2.5" /> Composio Connected
+              </span>
             )}
-            <div className="h-8 w-px bg-black/[0.06]" />
-            <div>
-              <p className="text-xl font-bold text-warning">{setupCount}</p>
-              <p className="text-[10px] text-muted-foreground">Not Connected</p>
-            </div>
-            <div className="h-8 w-px bg-black/[0.06]" />
-            <div>
-              <p className="text-xl font-bold text-muted-foreground">{availableCount}</p>
-              <p className="text-[10px] text-muted-foreground">Available</p>
-            </div>
           </div>
+          <p className="text-sm text-muted-foreground">
+            Connect tools to your agents — {tools.length} ready-to-use integrations
+            {enabledList.length > 0 && (
+              <span className="ml-2 text-[11px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
+                {enabledList.length} shown on Dashboard
+              </span>
+            )}
+          </p>
         </div>
+
       </div>
 
-      <div className="phase-context-banner rounded-xl p-5 mb-6">
+      {/* ── Stats row ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        {[
+          { label: "Total Tools",   value: tools.length,      icon: Plug,          color: "text-primary",     bg: "bg-primary/10"   },
+          { label: "Connected",     value: connectedCount,    icon: CheckCircle2,  color: "text-success",     bg: "bg-success/10"   },
+          { label: "Auth Types",    value: "OAuth + API Key", icon: Lock,          color: "text-primary",     bg: "bg-primary/10"   },
+          { label: "Categories",    value: CATEGORIES.length - 1, icon: Shield,    color: "text-primary",     bg: "bg-primary/10"   },
+        ].map(s => {
+          const Icon = s.icon;
+          return (
+            <div key={s.label} className="glass-card rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-1">
+                <div className={cn("p-1.5 rounded-lg", s.bg)}>
+                  <Icon className={cn("w-3.5 h-3.5", s.color)} />
+                </div>
+                <span className="text-xs font-medium text-muted-foreground">{s.label}</span>
+              </div>
+              <p className="text-xl font-bold text-foreground">{s.value}</p>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* ── How it works banner ── */}
+      <div className="phase-context-banner rounded-xl p-4 mb-6">
         <div className="flex items-start gap-3">
-          <Shield className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-          <div>
-            <h3 className="text-sm font-semibold text-foreground mb-1">GitAgent Standard + Composio MCP Architecture</h3>
-            <p className="text-xs text-muted-foreground leading-relaxed mb-2">
-              This agent follows the <span className="font-semibold text-foreground">GitAgent</span> standard — agent definitions (SOUL.md, RULES.md, skills/) are version-controlled. External tool access uses{" "}
-              <span className="font-semibold text-foreground">Composio&apos;s REST API</span>{" "}
-              (<code className="text-[10px] font-mono bg-black/[0.04] px-1 rounded">backend.composio.dev/api/v1</code>) authenticated with{" "}
-              <code className="text-[10px] font-mono bg-black/[0.04] px-1 rounded">COMPOSIO_API_KEY</code>. Connection status shown here is live from Composio.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+          <Shield className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <h3 className="text-sm font-semibold text-foreground mb-2">How integrations work</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {[
-                { title: "1. Skill triggers action", body: 'When a skill needs an external tool (e.g., "send survey via Gmail"), it calls a Composio action like', code: "GMAIL_SEND_EMAIL" },
-                { title: "2. Composio checks auth", body: "Composio checks", code: "connectedAccounts", suffix: " for this entity. If no active connection, it returns an OAuth redirect URL." },
-                { title: "3. Tool executes", body: "With ACTIVE status, Composio calls the external API using stored credentials via", code: "POST /v2/actions/execute", suffix: ". Credentials never exposed to the agent." },
-              ].map((step) => (
-                <div key={step.title} className="bg-white/30 rounded-lg p-3 border border-black/[0.04]">
-                  <div className="text-xs font-semibold text-foreground mb-1">{step.title}</div>
-                  <p className="text-[10px] text-muted-foreground leading-relaxed">
-                    {step.body}{" "}
-                    <code className="text-[10px] font-mono bg-black/[0.04] px-1 rounded">{step.code}</code>
-                    {step.suffix}
-                  </p>
+                { step: "1", title: "Connect",  body: "Authorize via OAuth or paste an API key. Credentials are stored securely — never exposed to agents." },
+                { step: "2", title: "Compose",  body: "Add the tool to any agent skill. The agent calls it by name — no extra code needed." },
+                { step: "3", title: "Execute",  body: "At runtime, Composio handles token refresh, rate limits, and API calls on behalf of your agent." },
+              ].map(s => (
+                <div key={s.step} className="bg-white/30 rounded-lg p-3 border border-black/[0.04]">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="w-5 h-5 rounded-full bg-primary/15 flex items-center justify-center text-[10px] font-bold text-primary">{s.step}</span>
+                    <span className="text-xs font-semibold text-foreground">{s.title}</span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">{s.body}</p>
                 </div>
               ))}
             </div>
-            <a href="https://composio.dev" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary/80 mt-3 transition-colors">
-              Learn more about Composio <ExternalLink className="w-3 h-3" />
-            </a>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        {([
-          { key: "all" as FilterKey, label: `All (${integrations.length})` },
-          { key: "connected" as FilterKey, label: `Connected (${connectedCount})` },
-          { key: "requires_setup" as FilterKey, label: `Not Connected (${setupCount})` },
-          { key: "available" as FilterKey, label: `Available (${availableCount})` },
-        ] as const).map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setFilter(tab.key)}
-            className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors",
-              filter === tab.key ? "bg-primary text-white" : "bg-black/[0.04] text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
-        <button onClick={refetch} className="ml-auto text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors">
-          <RefreshCw className="w-3 h-3" /> Refresh
-        </button>
+      {/* ── Search + category filter ── */}
+      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+        {/* Search */}
+        <div className="relative flex-1 max-w-xs">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search tools, actions…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="w-full glass-input rounded-lg pl-8 pr-8 py-2 text-xs text-foreground placeholder:text-muted-foreground/50 outline-none"
+          />
+          {search && (
+            <button onClick={() => setSearch("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Category tabs */}
+        <div className="flex items-center gap-1 flex-wrap">
+          {CATEGORIES.map(cat => (
+            <button
+              key={cat.id}
+              onClick={() => setCategory(cat.id)}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap",
+                category === cat.id
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-black/[0.04] text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {cat.label}
+              <span className={cn(
+                "ml-1.5 text-[10px]",
+                category === cat.id ? "text-primary-foreground/70" : "text-muted-foreground/50"
+              )}>
+                {cat.count}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
+      {/* ── Results count ── */}
+      <p className="text-xs text-muted-foreground mb-3">
+        {filtered.length === tools.length
+          ? `${tools.length} integrations`
+          : `${filtered.length} of ${tools.length} integrations`}
+        {search && <span className="ml-1">matching &ldquo;{search}&rdquo;</span>}
+      </p>
+
+      {/* ── Tool grid ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <AnimatePresence mode="popLayout">
-          {filtered.map((integration) => (
-            <IntegrationCard key={integration.name} integration={integration} onConnect={handleConnect} />
+          {filtered.map(tool => (
+            <IntegrationCard
+              key={tool.id}
+              tool={tool}
+              isExpanded={expandedId === tool.id}
+              onToggle={() => setExpandedId(expandedId === tool.id ? null : tool.id)}
+              onConnect={handleConnect}
+              connecting={connecting}
+              enabled={isEnabled(tool.id)}
+              onEnableToggle={toggleEnabled}
+            />
           ))}
         </AnimatePresence>
       </div>
 
-      {connecting && (
-        <div className="fixed inset-0 bg-black/20 flex items-center justify-center z-50">
-          <div className="glass-card rounded-2xl p-8 max-w-sm mx-auto text-center">
-            <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-3" />
-            <p className="text-sm font-semibold text-foreground mb-1">Connecting {connecting.replace(/-/g, " ")}...</p>
-            <p className="text-xs text-muted-foreground">Composio is preparing the OAuth flow</p>
-          </div>
+      {filtered.length === 0 && (
+        <div className="text-center py-16 text-muted-foreground">
+          <Globe className="w-8 h-8 mx-auto mb-3 opacity-30" />
+          <p className="text-sm font-medium">No integrations found</p>
+          <p className="text-xs mt-1">Try a different search or category</p>
+          <button onClick={() => { setSearch(""); setCategory("all"); }}
+            className="mt-4 text-xs font-medium text-primary hover:underline flex items-center gap-1 mx-auto">
+            Clear filters <ArrowRight className="w-3 h-3" />
+          </button>
         </div>
       )}
+
+      {/* ── Connecting overlay ── */}
+      <AnimatePresence>
+        {connecting && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/20 flex items-center justify-center z-50"
+          >
+            <div className="glass-card rounded-2xl p-8 max-w-sm mx-auto text-center shadow-2xl">
+              <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-3" />
+              <p className="text-sm font-semibold text-foreground mb-1">
+                Connecting {READY_TOOLS.find(t => t.id === connecting)?.name ?? connecting}…
+              </p>
+              <p className="text-xs text-muted-foreground">Preparing the OAuth flow via Composio</p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

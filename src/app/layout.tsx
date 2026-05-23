@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Playfair_Display, JetBrains_Mono } from 'next/font/google';
 import "./globals.css";
-import StoreProvider from "./StoreProvider";
 import SidebarLayout from "@/components/sidebar/SidebarLayout";
+import { ThemeProvider } from "@/lib/themes/ThemeProvider";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -36,11 +36,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Restore theme before first paint — prevents flash */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem('ui-theme')||'default';document.documentElement.setAttribute('data-theme',t);}catch(e){}`,
+          }}
+        />
+      </head>
       <body
         className={`${inter.variable} ${playfairDisplay.variable} ${jetbrainsMono.variable} antialiased`}
       >
-        <StoreProvider><SidebarLayout>{children}</SidebarLayout></StoreProvider>
+        <ThemeProvider>
+          <SidebarLayout>{children}</SidebarLayout>
+        </ThemeProvider>
       </body>
     </html>
   );

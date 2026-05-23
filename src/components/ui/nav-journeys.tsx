@@ -15,14 +15,16 @@ import {
 
 export function NavJourneys({
   items,
+  label = "Advisory Journeys",
 }: {
   items: { title: string; url: string; icon: Icon }[]
+  label?: string
 }) {
   const pathname = usePathname()
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Advisory Journeys</SidebarGroupLabel>
+      <SidebarGroupLabel>{label}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => (
