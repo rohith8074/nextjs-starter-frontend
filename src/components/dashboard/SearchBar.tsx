@@ -51,7 +51,7 @@ export function SearchBar({ query, onChange, onSubmit, suggestedActions }: Searc
           <button
             onClick={onSubmit}
             disabled={!query.trim()}
-            className="p-2.5 rounded-xl bg-gradient-to-br from-primary to-[#A65A2C] text-white hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-sm"
+            className="p-2.5 rounded-xl bg-gradient-to-br from-primary to-primary-gradient-end text-white hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-sm shadow-primary/10"
           >
             <Send className="w-3.5 h-3.5" />
           </button>

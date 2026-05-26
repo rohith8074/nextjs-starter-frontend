@@ -188,7 +188,7 @@ export function JourneyLayout({
                 ? "bg-primary/20 text-primary/60 cursor-wait"
                 : executeDisabled
                   ? "bg-muted text-muted-foreground cursor-not-allowed"
-                  : "bg-gradient-to-r from-primary to-[#A65A2C] text-primary-foreground hover:opacity-90 shadow-lg shadow-primary/25"
+                  : "bg-gradient-to-r from-primary to-primary-gradient-end text-primary-foreground hover:opacity-90 shadow-lg shadow-primary/25"
             )}
           >
             {state.isRunning ? (

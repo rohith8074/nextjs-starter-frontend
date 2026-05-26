@@ -1,61 +1,185 @@
 "use client";
 
-import { useState } from "react";
-import { Settings, Check, X, Palette, Paintbrush, Plus, Pencil } from "lucide-react";
+import { useState, useEffect } from "react";
+import {
+  Settings, Check, X, Palette, Plus, Pencil,
+  Sliders, Layout, Type,
+  RefreshCw, Send, LayoutGrid, CheckSquare
+} from "lucide-react";
 import { cn } from "@/lib/utils";
-import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/lib/themes/ThemeProvider";
-import { generateThemeVars, hexToHslParts } from "@/lib/themes/utils";
 import type { Theme } from "@/lib/themes/registry";
 
 const RADIUS_OPTIONS = [
-  { label: "Sharp",  value: "0.25rem" },
+  { label: "Sharp",  value: "0rem" },
+  { label: "Slight", value: "0.25rem" },
   { label: "Medium", value: "0.5rem"  },
-  { label: "Round",  value: "1rem"    },
+  { label: "Round",  value: "1.0rem"    },
 ];
 
-const BUILT_IN_IDS = new Set(["default", "accenture", "microsoft", "deloitte", "tcs"]);
+const FONT_OPTIONS = [
+  { label: "Inter (Modern SaaS)", value: "Inter" },
+  { label: "Segoe UI (Microsoft)", value: "Segoe UI" },
+  { label: "Roboto (Google)", value: "Roboto" },
+  { label: "IBM Plex (Technical)", value: "IBM Plex Sans" },
+  { label: "System Default", value: "System-UI" },
+];
 
-/* ─── Theme Builder ──────────────────────────────────────── */
+const DENSITY_OPTIONS = [
+  { label: "Compact (Data-Dense)", value: "compact" },
+  { label: "Comfortable (Standard)", value: "comfortable" },
+  { label: "Spacious (Relaxed)", value: "spacious" },
+];
 
-function ThemeSection() {
-  const { current, allThemes, setTheme, addCustomTheme, deleteCustomTheme } = useTheme();
+const SIDEBAR_VARIANTS = [
+  { label: "Solid Dark", value: "dark" },
+  { label: "Solid Light", value: "light" },
+  { label: "Transparent", value: "transparent" },
+  { label: "Glassmorphism", value: "glassmorphic" },
+];
 
+const MOTION_OPTIONS = [
+  { label: "None (Instant)", value: "none" },
+  { label: "Reduced Motion", value: "reduced" },
+  { label: "Standard Transitions", value: "normal" },
+  { label: "Premium Cinematic", value: "premium" },
+];
+
+const BUILT_IN_IDS = new Set(["default", "accenture", "microsoft", "deloitte", "tcs", "openai", "aws", "salesforce"]);
+
+export default function SettingsPage() {
+  const {
+    current,
+    allThemes,
+    setTheme,
+    addCustomTheme,
+    deleteCustomTheme,
+    updateThemePreview,
+    resetThemePreview
+  } = useTheme();
+
+  const [activeTab, setActiveTab] = useState<"colors" | "typography" | "sidebar" | "advanced">("colors");
   const [showForm, setShowForm] = useState(false);
   const [editingTheme, setEditingTheme] = useState<Theme | null>(null);
+
+  // Local customize form state
   const [form, setForm] = useState({
-    name:       "",
-    primaryHex: "#6366f1",
-    sidebarHex: "#1e1b4b",
-    radius:     "0.5rem",
+    name:             "",
+    primaryHex:       "#7B4A24",
+    sidebarHex:       "#2C1E14",
+    accentHex:        "#A65A2C",
+    gradientEndHex:   "#A65A2C",
+    successHex:       "#16A34A",
+    warningHex:       "#F59E0B",
+    errorHex:         "#DC2626",
+    infoHex:          "#0EA5E9",
+    backgroundHex:    "#FAF7F5",
+    cardHex:          "#FFFFFF",
+    borderHex:        "#E7DED4",
+    textPrimaryHex:   "#2E1F16",
+    textSecondaryHex: "#8A7B6C",
+    fontFamily:       "Inter" as "Inter" | "Segoe UI" | "Roboto" | "IBM Plex Sans" | "System-UI",
+    density:          "comfortable" as "compact" | "comfortable" | "spacious",
+    sidebarVariant:   "dark" as "dark" | "light" | "transparent" | "glassmorphic" | "gradient" | "floating",
+    motion:           "normal" as "none" | "reduced" | "normal" | "premium",
+    mode:             "light" as "light" | "dark" | "system",
+    radius:           "1.0rem",
   });
+
   const [nameError, setNameError] = useState("");
 
-  function handleEdit(theme: Theme) {
-    const isCustom = !BUILT_IN_IDS.has(theme.id);
+  // Sync form when active theme or editing target shifts
+  const syncFormFromTheme = (theme: Theme) => {
     setForm({
-      name:       isCustom ? theme.label : `${theme.label} (copy)`,
-      primaryHex: theme.primaryHex,
-      sidebarHex: theme.sidebarHex,
-      radius:     theme.vars["--radius"] ?? "0.5rem",
+      name:             theme.label,
+      primaryHex:       theme.primaryHex,
+      sidebarHex:       theme.sidebarHex,
+      accentHex:        theme.accentHex || theme.primaryHex,
+      gradientEndHex:   theme.gradientEndHex || theme.primaryHex,
+      successHex:       theme.successHex || "#16A34A",
+      warningHex:       theme.warningHex || "#F59E0B",
+      errorHex:         theme.errorHex || "#DC2626",
+      infoHex:          theme.infoHex || "#0EA5E9",
+      backgroundHex:    theme.backgroundHex || "#FAF7F5",
+      cardHex:          theme.cardHex || "#FFFFFF",
+      borderHex:        theme.borderHex || "#E7DED4",
+      textPrimaryHex:   theme.textPrimaryHex || "#2E1F16",
+      textSecondaryHex: theme.textSecondaryHex || "#8A7B6C",
+      fontFamily:       theme.fontFamily || "Inter",
+      density:          theme.density || "comfortable",
+      sidebarVariant:   theme.sidebarVariant || "dark",
+      motion:           theme.motion || "normal",
+      mode:             theme.mode || "light",
+      radius:           theme.radius || "1.0rem",
     });
+  };
+
+  // On mount hydrate form
+  useEffect(() => {
+    if (current) {
+      syncFormFromTheme(current);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current.id]);
+
+  // Handle transient edits in form state and pipe to the active preview
+  const handleFormChange = (updates: Partial<typeof form>) => {
+    const updatedForm = { ...form, ...updates };
+    setForm(updatedForm);
+    
+    // Convert form options to Theme variables
+    updateThemePreview({
+      ...editingTheme,
+      label:            updatedForm.name,
+      primaryHex:       updatedForm.primaryHex,
+      sidebarHex:       updatedForm.sidebarHex,
+      accentHex:        updatedForm.accentHex,
+      gradientEndHex:   updatedForm.gradientEndHex,
+      successHex:       updatedForm.successHex,
+      warningHex:       updatedForm.warningHex,
+      errorHex:         updatedForm.errorHex,
+      infoHex:          updatedForm.infoHex,
+      backgroundHex:    updatedForm.backgroundHex,
+      cardHex:          updatedForm.cardHex,
+      borderHex:        updatedForm.borderHex,
+      textPrimaryHex:   updatedForm.textPrimaryHex,
+      textSecondaryHex: updatedForm.textSecondaryHex,
+      fontFamily:       updatedForm.fontFamily,
+      density:          updatedForm.density,
+      sidebarVariant:   updatedForm.sidebarVariant,
+      motion:           updatedForm.motion,
+      mode:             updatedForm.mode,
+      radius:           updatedForm.radius,
+    });
+  };
+
+  const handleEdit = (theme: Theme) => {
+    const isCustom = !BUILT_IN_IDS.has(theme.id);
     setEditingTheme(isCustom ? theme : null);
+    syncFormFromTheme(theme);
+    setForm(prev => ({
+      ...prev,
+      name: isCustom ? theme.label : `${theme.label} (copy)`
+    }));
     setShowForm(true);
     setNameError("");
-  }
+    
+    // Hydrate preview
+    updateThemePreview(theme);
+  };
 
-  function resetForm() {
-    setForm({ name: "", primaryHex: "#6366f1", sidebarHex: "#1e1b4b", radius: "0.5rem" });
+  const resetForm = () => {
+    syncFormFromTheme(current);
     setShowForm(false);
     setEditingTheme(null);
     setNameError("");
-  }
+    resetThemePreview();
+  };
 
-  function handleSave() {
+  const handleSave = () => {
     const trimmed = form.name.trim();
     if (!trimmed) { setNameError("Name is required"); return; }
 
-    // Allow the same name when editing a custom theme in-place
     const nameConflict = allThemes.some(
       t => t.label.toLowerCase() === trimmed.toLowerCase() && t.id !== editingTheme?.id
     );
@@ -64,9 +188,6 @@ function ThemeSection() {
     }
     setNameError("");
 
-    hexToHslParts(form.primaryHex);
-
-    // Reuse the original ID when editing a custom theme so it replaces instead of duplicates
     const id = editingTheme
       ? editingTheme.id
       : `custom-${trimmed.toLowerCase().replace(/\s+/g, "-")}-${Date.now()}`;
@@ -77,373 +198,701 @@ function ThemeSection() {
       initials:   trimmed.slice(0, 2).toUpperCase(),
       primaryHex: form.primaryHex,
       sidebarHex: form.sidebarHex,
-      vars:       generateThemeVars(form.primaryHex, form.sidebarHex, form.radius),
+      accentHex:  form.accentHex,
+      gradientEndHex: form.gradientEndHex,
+      successHex: form.successHex,
+      warningHex: form.warningHex,
+      errorHex:   form.errorHex,
+      infoHex:    form.infoHex,
+      backgroundHex: form.backgroundHex,
+      cardHex:    form.cardHex,
+      borderHex:  form.borderHex,
+      textPrimaryHex: form.textPrimaryHex,
+      textSecondaryHex: form.textSecondaryHex,
+      fontFamily: form.fontFamily,
+      density:    form.density,
+      sidebarVariant: form.sidebarVariant,
+      motion:     form.motion,
+      mode:       form.mode,
+      radius:     form.radius,
+      vars:       {},
     };
 
     addCustomTheme(newTheme);
-    resetForm();
-  }
+    setShowForm(false);
+    setEditingTheme(null);
+  };
+
+
 
   return (
-    <div className="glass-card rounded-xl overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center gap-2 px-5 py-3 border-b border-black/[0.05]">
-        <Paintbrush className="w-4 h-4 text-primary" />
-        <h2 className="text-sm font-semibold text-foreground">Appearance</h2>
-        <span className="text-xs text-muted-foreground ml-1">
-          — changes apply across all pages instantly
-        </span>
-      </div>
-
-      {/* Theme grid */}
-      <div className="p-5">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-3">
-          Select Theme
-        </p>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
-          {allThemes.map(theme => {
-            const isActive = current.id === theme.id;
-            const isCustom = !BUILT_IN_IDS.has(theme.id);
-
-            return (
-              <div key={theme.id} className="relative group">
-                {/* Edit button — top-left on hover */}
-                <button
-                  onClick={(e) => { e.stopPropagation(); handleEdit(theme); }}
-                  title="Edit theme"
-                  className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-primary text-primary-foreground
-                             flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm z-10"
-                >
-                  <Pencil className="w-2.5 h-2.5" />
-                </button>
-
-                <button
-                  onClick={() => setTheme(theme.id)}
-                  className={cn(
-                    "w-full flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all duration-150 text-center",
-                    isActive
-                      ? "border-primary bg-primary/[0.08] shadow-sm"
-                      : "border-border hover:border-primary/30 hover:bg-black/[0.02]"
-                  )}
-                >
-                  {/* Mini app preview */}
-                  <div className="w-full h-10 rounded-lg overflow-hidden flex border border-black/[0.06]">
-                    <div className="w-1/3 h-full" style={{ background: theme.sidebarHex }} />
-                    <div
-                      className="flex-1 h-full flex flex-col justify-center gap-1 px-1.5"
-                      style={{
-                        background: theme.vars["--background"]
-                          ? `hsl(${theme.vars["--background"]})`
-                          : "#f8f8f8",
-                      }}
-                    >
-                      <div className="h-1.5 rounded-full w-full" style={{ background: theme.primaryHex }} />
-                      <div className="h-1 rounded-full w-3/4 bg-black/10" />
-                      <div className="h-1 rounded-full w-1/2 bg-black/10" />
-                    </div>
-                  </div>
-
-                  {/* Label + swatches */}
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span
-                      className="text-[11px] font-semibold"
-                      style={{ color: isActive ? theme.primaryHex : undefined }}
-                    >
-                      {theme.label}
-                    </span>
-                    <div className="flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-full border border-black/10"
-                            style={{ background: theme.primaryHex }} />
-                      <span className="w-2.5 h-2.5 rounded-full border border-black/10"
-                            style={{ background: theme.sidebarHex }} />
-                    </div>
-                  </div>
-
-                  {isActive && (
-                    <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-primary flex items-center justify-center">
-                      <Check className="w-2.5 h-2.5 text-primary-foreground" />
-                    </span>
-                  )}
-                </button>
-
-                {/* Delete custom theme */}
-                {isCustom && !isActive && (
-                  <button
-                    onClick={() => deleteCustomTheme(theme.id)}
-                    title="Delete theme"
-                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-destructive text-white
-                               flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-
-          {/* Add new theme button */}
-          <button
-            onClick={() => { resetForm(); setShowForm(v => !v); }}
-            className={cn(
-              "flex flex-col items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed transition-all duration-150 min-h-[96px]",
-              showForm && !editingTheme
-                ? "border-primary bg-primary/[0.06] text-primary"
-                : "border-border text-muted-foreground hover:border-primary/40 hover:text-primary hover:bg-primary/[0.04]"
-            )}
-          >
-            <Plus className="w-5 h-5" />
-            <span className="text-[11px] font-medium">Add Theme</span>
-          </button>
+    <div className="p-4 md:p-8 max-w-7xl mx-auto">
+      {/* Header Banner */}
+      <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3 mb-1">
+            <div className="p-2.5 rounded-2xl bg-primary/10 border border-primary/20">
+              <Settings className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">Workspace Customizer</h1>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Standardize semantic colors, spacing densities, and branding components dynamically.
+              </p>
+            </div>
+          </div>
         </div>
+
+        {/* Global Reset */}
+        {showForm && (
+          <button
+            onClick={resetForm}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-white text-xs font-semibold text-muted-foreground hover:bg-black/[0.03] transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Reset Customizer
+          </button>
+        )}
       </div>
 
-      {/* Create theme form */}
-      <AnimatePresence>
-        {showForm && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden"
-          >
-            <div className="px-5 pb-5 border-t border-black/[0.05]">
-              <div className="mt-4 flex items-center gap-2 mb-4">
-                <Palette className="w-4 h-4 text-primary" />
-                <h3 className="text-sm font-semibold text-foreground">
-                  {editingTheme ? `Edit Theme — ${editingTheme.label}` : "Create New Theme"}
-                </h3>
+
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        {/* LEFT COLUMN: Controls & Form Workspace (7 Cols) */}
+        <div className="lg:col-span-7 flex flex-col gap-6">
+
+          {/* Preset Swatches Panel */}
+          <div className="glass-card rounded-2xl p-5 border border-black/[0.05]">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Enterprise Brand Presets</p>
+                <p className="text-[11px] text-muted-foreground">Apply production presets to instantly custom-brand this interface.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {allThemes.map(theme => {
+                const isActive = current.id === theme.id;
+                const isCustom = !BUILT_IN_IDS.has(theme.id);
+                return (
+                  <button
+                    key={theme.id}
+                    onClick={() => {
+                      setTheme(theme.id);
+                      setEditingTheme(null);
+                      syncFormFromTheme(theme);
+                    }}
+                    className={cn(
+                      "flex items-center justify-between p-2 rounded-xl border text-left transition-all relative group",
+                      isActive
+                        ? "border-primary bg-primary/5 shadow-sm"
+                        : "border-border hover:border-primary/20 hover:bg-black/[0.01]"
+                    )}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-7 h-7 rounded-lg text-[10px] font-bold text-white flex items-center justify-center flex-shrink-0"
+                        style={{ background: theme.sidebarHex }}
+                      >
+                        {theme.initials}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-foreground truncate">{theme.label}</p>
+                        <div className="flex items-center gap-1 mt-0.5">
+                          <span className="w-2 h-2 rounded-full" style={{ background: theme.primaryHex }} />
+                          <span className="w-2 h-2 rounded-full" style={{ background: theme.sidebarHex }} />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      {isCustom && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEdit(theme);
+                          }}
+                          className="opacity-0 group-hover:opacity-100 hover:text-primary p-1 transition-opacity"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {isCustom && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteCustomTheme(theme.id);
+                          }}
+                          className="opacity-0 group-hover:opacity-100 hover:text-destructive p-1 transition-opacity"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+
+              <button
+                onClick={() => {
+                  setEditingTheme(null);
+                  setShowForm(true);
+                  setForm(prev => ({ ...prev, name: "Custom Brand" }));
+                }}
+                className="flex items-center justify-center gap-1.5 p-2 rounded-xl border border-dashed border-border hover:border-primary hover:bg-primary/[0.02] text-xs font-semibold text-muted-foreground hover:text-primary transition-all"
+              >
+                <Plus className="w-4 h-4" />
+                Build Custom
+              </button>
+            </div>
+          </div>
+
+          {/* Detailed Customizer Configurator Tabs */}
+          {(showForm || editingTheme) && (
+            <div className="glass-card rounded-2xl border border-black/[0.05] overflow-hidden">
+              <div className="px-5 py-4 border-b border-black/[0.03] flex items-center justify-between bg-muted/10">
+                <div className="flex items-center gap-2">
+                  <Palette className="w-4 h-4 text-primary" />
+                  <span className="text-xs font-bold text-foreground">
+                    {editingTheme ? `Customize: ${editingTheme.label}` : "Corporate Customizer Studio"}
+                  </span>
+                </div>
+                <button onClick={resetForm} className="p-1 rounded-full hover:bg-black/5 text-muted-foreground">
+                  <X className="w-4 h-4" />
+                </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-                {/* ── Left: inputs ── */}
-                <div className="flex flex-col gap-4">
-                  {/* Name */}
-                  <div>
-                    <label className="block text-xs font-medium text-muted-foreground mb-1.5">
-                      Theme Name
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Infosys, Google, Custom Blue"
-                      value={form.name}
-                      onChange={e => { setForm(f => ({ ...f, name: e.target.value })); setNameError(""); }}
-                      className={cn(
-                        "w-full glass-input rounded-lg px-3 py-2 text-sm text-foreground outline-none",
-                        "placeholder:text-muted-foreground/50",
-                        nameError && "border-destructive"
-                      )}
-                    />
-                    {nameError && <p className="text-[11px] text-destructive mt-1">{nameError}</p>}
-                  </div>
-
-                  {/* Primary color */}
-                  <div>
-                    <label className="block text-xs font-medium text-muted-foreground mb-1.5">
-                      Primary Color{" "}
-                      <span className="text-muted-foreground/50">(buttons, links, active states)</span>
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <label className="relative cursor-pointer">
-                        <input
-                          type="color"
-                          value={form.primaryHex}
-                          onChange={e => setForm(f => ({ ...f, primaryHex: e.target.value }))}
-                          className="sr-only"
-                        />
-                        <span
-                          className="w-9 h-9 rounded-lg border-2 border-white shadow-md block ring-1 ring-black/10"
-                          style={{ background: form.primaryHex }}
-                        />
-                      </label>
-                      <input
-                        type="text"
-                        value={form.primaryHex}
-                        onChange={e => {
-                          const v = e.target.value;
-                          if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setForm(f => ({ ...f, primaryHex: v }));
-                        }}
-                        className="glass-input rounded-lg px-3 py-2 text-sm font-mono text-foreground outline-none w-28"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Sidebar color */}
-                  <div>
-                    <label className="block text-xs font-medium text-muted-foreground mb-1.5">
-                      Sidebar Color{" "}
-                      <span className="text-muted-foreground/50">(navigation background)</span>
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <label className="relative cursor-pointer">
-                        <input
-                          type="color"
-                          value={form.sidebarHex}
-                          onChange={e => setForm(f => ({ ...f, sidebarHex: e.target.value }))}
-                          className="sr-only"
-                        />
-                        <span
-                          className="w-9 h-9 rounded-lg border-2 border-white shadow-md block ring-1 ring-black/10"
-                          style={{ background: form.sidebarHex }}
-                        />
-                      </label>
-                      <input
-                        type="text"
-                        value={form.sidebarHex}
-                        onChange={e => {
-                          const v = e.target.value;
-                          if (/^#[0-9a-fA-F]{0,6}$/.test(v)) setForm(f => ({ ...f, sidebarHex: v }));
-                        }}
-                        className="glass-input rounded-lg px-3 py-2 text-sm font-mono text-foreground outline-none w-28"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Radius */}
-                  <div>
-                    <label className="block text-xs font-medium text-muted-foreground mb-1.5">
-                      Corner Radius
-                    </label>
-                    <div className="flex items-center gap-2">
-                      {RADIUS_OPTIONS.map(opt => (
-                        <button
-                          key={opt.value}
-                          onClick={() => setForm(f => ({ ...f, radius: opt.value }))}
-                          className={cn(
-                            "px-3 py-1.5 text-xs font-medium border transition-all",
-                            form.radius === opt.value
-                              ? "bg-primary text-primary-foreground border-primary"
-                              : "border-border text-muted-foreground hover:border-primary/40",
-                            opt.value === "0.25rem" ? "rounded"    :
-                            opt.value === "0.5rem"  ? "rounded-md" : "rounded-full"
-                          )}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
+              {/* Global Fields Container (Always Visible) */}
+              <div className="p-5 pb-5 border-b border-black/[0.03] bg-muted/5 flex flex-col md:flex-row gap-4">
+                <div className="flex-1">
+                  <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide mb-1.5 font-sans">Theme Brand Name</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Deloitte, CCBank..."
+                    value={form.name}
+                    onChange={e => { handleFormChange({ name: e.target.value }); setNameError(""); }}
+                    className="w-full glass-input rounded-xl px-3 py-2 text-xs outline-none bg-white border border-border"
+                  />
+                  {nameError && <p className="text-[11px] text-destructive mt-1 font-semibold">{nameError}</p>}
+                </div>
+                <div className="md:w-64">
+                  <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide mb-1.5 font-sans">Enterprise Color Scheme</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(["light", "dark", "system"] as const).map(m => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => handleFormChange({ mode: m })}
+                        className={cn(
+                          "px-3 py-2 rounded-xl text-center border text-xs font-semibold capitalize transition-all",
+                          form.mode === m
+                            ? "bg-primary/5 border-primary text-primary"
+                            : "border-border text-muted-foreground hover:bg-black/[0.01]"
+                        )}
+                      >
+                        {m === "system" ? "💻 System" : m === "light" ? "☀ Light" : "🌙 Dark"}
+                      </button>
+                    ))}
                   </div>
                 </div>
+              </div>
 
-                {/* ── Right: live preview ── */}
-                <div className="flex flex-col gap-3">
-                  <p className="text-xs font-medium text-muted-foreground">Live Preview</p>
+              {/* Dynamic Action Tabs */}
+              <div className="flex border-b border-black/[0.03] bg-muted/5 text-[11px] font-semibold text-muted-foreground">
+                <button
+                  onClick={() => setActiveTab("colors")}
+                  className={cn("px-4 py-3 flex items-center gap-1.5 border-b-2 border-transparent transition-all", activeTab === "colors" && "text-primary border-primary bg-white")}
+                >
+                  <Sliders className="w-3.5 h-3.5" />
+                  Semantic Colors
+                </button>
+                <button
+                  onClick={() => setActiveTab("typography")}
+                  className={cn("px-4 py-3 flex items-center gap-1.5 border-b-2 border-transparent transition-all", activeTab === "typography" && "text-primary border-primary bg-white")}
+                >
+                  <Type className="w-3.5 h-3.5" />
+                  Fonts & Density
+                </button>
+                <button
+                  onClick={() => setActiveTab("sidebar")}
+                  className={cn("px-4 py-3 flex items-center gap-1.5 border-b-2 border-transparent transition-all", activeTab === "sidebar" && "text-primary border-primary bg-white")}
+                >
+                  <Layout className="w-3.5 h-3.5" />
+                  SaaS Navigation Skins
+                </button>
+              </div>
 
-                  <div
-                    className="rounded-xl overflow-hidden border border-black/[0.06] shadow-sm"
-                    style={{ borderRadius: form.radius }}
-                  >
-                    <div className="flex h-28">
-                      {/* Mini sidebar */}
-                      <div className="w-14 flex flex-col gap-1.5 p-2" style={{ background: form.sidebarHex }}>
-                        <div className="w-6 h-6 rounded flex items-center justify-center text-[8px] font-bold text-white/80 bg-white/10">
-                          {form.name ? form.name.slice(0, 2).toUpperCase() : "??"}
-                        </div>
-                        {[1, 2, 3].map(i => (
-                          <div
-                            key={i}
-                            className="flex items-center gap-1 px-1 py-0.5 rounded"
-                            style={{ background: i === 1 ? form.primaryHex + "30" : "transparent" }}
+              {/* Tab Workspace */}
+              <div className="p-5">
+                {activeTab === "colors" && (
+                  <div className="flex flex-col gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* Brand Primary */}
+                      <ColorField
+                        label="Primary Color"
+                        description="Buttons, tabs, active highlights"
+                        hex={form.primaryHex}
+                        onChange={hex => handleFormChange({ primaryHex: hex })}
+                      />
+                      {/* Gradient End */}
+                      <ColorField
+                        label="Gradient Accent End"
+                        description="Controls two-tone corporate blends"
+                        hex={form.gradientEndHex}
+                        onChange={hex => handleFormChange({ gradientEndHex: hex })}
+                      />
+                      {/* Navigation Sidebar */}
+                      <ColorField
+                        label="Navigation Background"
+                        description="Primary sidebar container background"
+                        hex={form.sidebarHex}
+                        onChange={hex => handleFormChange({ sidebarHex: hex })}
+                      />
+                      {/* Surface Accent */}
+                      <ColorField
+                        label="Accent Highlight"
+                        description="Badges, stars, alert dots"
+                        hex={form.accentHex}
+                        onChange={hex => handleFormChange({ accentHex: hex })}
+                      />
+                    </div>
+
+                    <div className="border-t border-black/[0.04] pt-4">
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-3">Semantic Layout Overrides</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <ColorField
+                          label="Main Canvas Background"
+                          hex={form.backgroundHex}
+                          onChange={hex => handleFormChange({ backgroundHex: hex })}
+                        />
+                        <ColorField
+                          label="Card Surface bg"
+                          hex={form.cardHex}
+                          onChange={hex => handleFormChange({ cardHex: hex })}
+                        />
+                        <ColorField
+                          label="Form/Input Border color"
+                          hex={form.borderHex}
+                          onChange={hex => handleFormChange({ borderHex: hex })}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="border-t border-black/[0.04] pt-4">
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-3">System Alerts & Text</p>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <ColorField label="Success Status" compact hex={form.successHex} onChange={hex => handleFormChange({ successHex: hex })} />
+                        <ColorField label="Warning Status" compact hex={form.warningHex} onChange={hex => handleFormChange({ warningHex: hex })} />
+                        <ColorField label="Error Status" compact hex={form.errorHex} onChange={hex => handleFormChange({ errorHex: hex })} />
+                        <ColorField label="Info Status" compact hex={form.infoHex} onChange={hex => handleFormChange({ infoHex: hex })} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === "typography" && (
+                  <div className="flex flex-col gap-5">
+                    {/* Fonts Family Selector */}
+                    <div>
+                      <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide mb-1.5">Standard Font Family</label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {FONT_OPTIONS.map(font => (
+                          <button
+                            key={font.value}
+                            onClick={() => handleFormChange({ fontFamily: font.value as "Inter" | "Segoe UI" | "Roboto" | "IBM Plex Sans" | "System-UI" })}
+                            className={cn(
+                              "px-3 py-2 rounded-xl text-left border text-xs font-semibold transition-all",
+                              form.fontFamily === font.value
+                                ? "bg-primary/5 border-primary text-primary"
+                                : "border-border text-muted-foreground hover:bg-black/[0.01]"
+                            )}
                           >
-                            <div className="w-2 h-2 rounded-sm bg-white/40 flex-shrink-0" />
-                            <div className="h-1 rounded flex-1 bg-white/20" />
-                          </div>
+                            {font.label}
+                          </button>
                         ))}
                       </div>
+                    </div>
 
-                      {/* Mini content */}
-                      <div className="flex-1 flex flex-col gap-1.5 p-2.5 bg-white">
-                        <div className="flex items-center justify-between">
-                          <div className="h-1.5 w-12 rounded" style={{ background: form.primaryHex }} />
-                          <div
-                            className="h-4 w-10 rounded text-[7px] font-bold flex items-center justify-center text-white"
-                            style={{ background: form.primaryHex, borderRadius: `calc(${form.radius} * 0.6)` }}
+                    {/* Density Control */}
+                    <div>
+                      <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide mb-1.5 font-sans">Layout Spacing Density</label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {DENSITY_OPTIONS.map(density => (
+                          <button
+                            key={density.value}
+                            onClick={() => handleFormChange({ density: density.value as "compact" | "comfortable" | "spacious" })}
+                            className={cn(
+                              "px-3 py-2 rounded-xl text-center border text-xs font-semibold transition-all",
+                              form.density === density.value
+                                ? "bg-primary/5 border-primary text-primary"
+                                : "border-border text-muted-foreground hover:bg-black/[0.01]"
+                            )}
                           >
-                            Save
-                          </div>
-                        </div>
-                        <div className="flex gap-2 mt-1">
-                          {[40, 55, 35].map((w, i) => (
-                            <div
-                              key={i}
-                              className="rounded-md p-1.5 border border-black/[0.06] flex-1"
-                              style={{ borderRadius: `calc(${form.radius} * 0.6)` }}
-                            >
-                              <div className="h-1.5 w-full rounded mb-1"
-                                   style={{ background: form.primaryHex + "60" }} />
-                              <div className="h-1 rounded bg-black/10" style={{ width: `${w}%` }} />
-                            </div>
-                          ))}
-                        </div>
-                        <div className="flex gap-1 mt-0.5">
-                          <div className="h-1 flex-1 rounded bg-black/8" />
-                          <div className="h-1 w-2/3 rounded bg-black/5" />
-                        </div>
+                            {density.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Corner Radius */}
+                    <div>
+                      <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide mb-1.5 font-sans">Component Corner Radius</label>
+                      <div className="grid grid-cols-4 gap-2">
+                        {RADIUS_OPTIONS.map(opt => (
+                          <button
+                            key={opt.value}
+                            onClick={() => handleFormChange({ radius: opt.value })}
+                            className={cn(
+                              "px-3 py-2 rounded-xl text-center border text-xs font-semibold transition-all",
+                              form.radius === opt.value
+                                ? "bg-primary/5 border-primary text-primary"
+                                : "border-border text-muted-foreground hover:bg-black/[0.01]"
+                            )}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
                       </div>
                     </div>
                   </div>
+                )}
 
-                  {/* Color summary */}
-                  <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-3 h-3 rounded-full border border-black/10"
-                            style={{ background: form.primaryHex }} />
-                      Primary
+                {activeTab === "sidebar" && (
+                  <div className="flex flex-col gap-5">
+                    {/* Navigation Drawer Skins */}
+                    <div>
+                      <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide mb-1.5">Sidebar Layout Variants</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {SIDEBAR_VARIANTS.map(variant => (
+                          <button
+                            key={variant.value}
+                            onClick={() => handleFormChange({ sidebarVariant: variant.value as "dark" | "light" | "transparent" | "glassmorphic" | "gradient" | "floating" })}
+                            className={cn(
+                              "px-3 py-2.5 rounded-xl text-left border text-xs font-semibold transition-all",
+                              form.sidebarVariant === variant.value
+                                ? "bg-primary/5 border-primary text-primary"
+                                : "border-border text-muted-foreground hover:bg-black/[0.01]"
+                            )}
+                          >
+                            {variant.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-3 h-3 rounded-full border border-black/10"
-                            style={{ background: form.sidebarHex }} />
-                      Sidebar
-                    </div>
-                    <div className="flex items-center gap-1.5 ml-auto">
-                      Radius: <strong className="text-foreground">{form.radius}</strong>
+
+                    {/* Animation Motion */}
+                    <div>
+                      <label className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wide mb-1.5 font-sans">Transitions & Motion Systems</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {MOTION_OPTIONS.map(motionOpt => (
+                          <button
+                            key={motionOpt.value}
+                            onClick={() => handleFormChange({ motion: motionOpt.value as "none" | "reduced" | "normal" | "premium" })}
+                            className={cn(
+                              "px-3 py-2 rounded-xl text-left border text-xs font-semibold transition-all",
+                              form.motion === motionOpt.value
+                                ? "bg-primary/5 border-primary text-primary"
+                                : "border-border text-muted-foreground hover:bg-black/[0.01]"
+                            )}
+                          >
+                            {motionOpt.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
+
               </div>
 
-              {/* Actions */}
-              <div className="flex items-center justify-end gap-2 mt-5 pt-4 border-t border-black/[0.05]">
+              {/* Action Buttons */}
+              <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-black/[0.03] bg-muted/10">
                 <button
                   onClick={resetForm}
-                  className="px-4 py-2 text-xs font-medium text-muted-foreground border border-border rounded-lg hover:bg-black/[0.04] transition-colors"
+                  className="px-4 py-2 rounded-xl border border-border bg-white text-xs font-semibold text-muted-foreground hover:bg-black/[0.03] transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSave}
-                  className="px-4 py-2 text-xs font-semibold bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-95 transition-opacity flex items-center gap-1.5"
                 >
                   <Check className="w-3.5 h-3.5" />
-                  {editingTheme ? "Update Theme" : "Save & Apply Theme"}
+                  {editingTheme ? "Update Custom Preset" : "Apply & Save Theme"}
                 </button>
               </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+
+
+        </div>
+
+        {/* RIGHT COLUMN: Global Live Preview (5 Cols) */}
+        <div className="lg:col-span-5 flex flex-col gap-4">
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            <LayoutGrid className="w-4 h-4 text-primary" />
+            Global Live Preview
+          </p>
+
+          <div
+            className="w-full border border-black/[0.08] shadow-lg flex flex-col h-[680px] overflow-hidden"
+            style={{ borderRadius: form.radius }}
+          >
+            {/* Embedded Shell Header */}
+            <div className="px-3.5 py-3 border-b border-black/[0.05] bg-white flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
+                <span className="w-2.5 h-2.5 rounded-full bg-yellow-500" />
+                <span className="w-2.5 h-2.5 rounded-full bg-green-500" />
+                <span className="text-[10px] text-muted-foreground/60 font-mono ml-2">Console Shell v4.0.0</span>
+              </div>
+
+              {/* Mini theme label dot */}
+              <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-semibold px-2 py-0.5 bg-black/[0.03] rounded-lg">
+                Active: {form.name || "Default"}
+              </div>
+            </div>
+
+            {/* Embedded Shell Body */}
+            <div className="flex-1 flex overflow-hidden">
+              
+              {/* Embedded Shell Sidebar */}
+              <div
+                className="w-36 flex flex-col p-3 border-r border-black/[0.06] transition-all"
+                style={{
+                  background: form.sidebarVariant === "transparent" ? "rgba(255,255,255,0.02)" : form.sidebarHex,
+                  color: form.sidebarVariant === "light" ? "#1e293b" : "#f1f5f9"
+                }}
+              >
+                {/* Simulated Logo */}
+                <div className="flex items-center gap-2 px-1 mb-4 border-b border-white/[0.06] pb-3">
+                  <div className="w-6 h-6 rounded bg-primary text-primary-foreground flex items-center justify-center font-bold text-[10px]">
+                    {form.name ? form.name.slice(0, 2).toUpperCase() : "LZ"}
+                  </div>
+                  <span className="text-[11px] font-bold truncate">
+                    {form.name || "Lyzr AI"}
+                  </span>
+                </div>
+
+                {/* Sidebar Navigation items */}
+                <div className="flex flex-col gap-1 flex-1">
+                  <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-primary/20 text-primary font-bold text-[10px] cursor-pointer">
+                    <LayoutGrid className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+                    Dashboard
+                  </div>
+                  <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-[10px] opacity-70 hover:opacity-100 cursor-pointer">
+                    <Send className="w-3.5 h-3.5 flex-shrink-0" />
+                    Agent Console
+                  </div>
+                  <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-[10px] opacity-70 hover:opacity-100 cursor-pointer">
+                    <Settings className="w-3.5 h-3.5 flex-shrink-0" />
+                    Settings
+                  </div>
+                </div>
+
+                <div className="text-[9px] opacity-40 px-2 font-mono">Powered by AgenticOS</div>
+              </div>
+
+              {/* Embedded Shell Content Canvas */}
+              <div
+                className="flex-1 flex flex-col p-4 overflow-y-auto"
+                style={{
+                  background: form.backgroundHex,
+                  fontFamily: form.fontFamily === "Segoe UI" ? "'Segoe UI', sans-serif" :
+                              form.fontFamily === "Roboto" ? "'Roboto', sans-serif" :
+                              form.fontFamily === "IBM Plex Sans" ? "'IBM Plex Sans', sans-serif" :
+                              form.fontFamily === "System-UI" ? "system-ui, sans-serif" : "'Inter', sans-serif",
+                  fontSize: form.density === "compact" ? "12px" : "13px",
+                  gap: form.density === "compact" ? "8px" : "12px"
+                }}
+              >
+                {/* Page Title */}
+                <div className="flex items-center justify-between border-b border-black/[0.04] pb-2">
+                  <div>
+                    <h3 className="font-bold text-foreground">Client Console</h3>
+                    <p className="text-[10px] text-muted-foreground">Standardized theme workspace canvas</p>
+                  </div>
+                  <button
+                    className="text-white text-[10px] px-2.5 py-1 font-bold flex items-center gap-1 shadow-sm transition-opacity"
+                    style={{
+                      background: `linear-gradient(135deg, ${form.primaryHex}, ${form.gradientEndHex})`,
+                      borderRadius: `calc(${form.radius} * 0.6)`
+                    }}
+                  >
+                    <Plus className="w-3 h-3" />
+                    Deploy Agent
+                  </button>
+                </div>
+
+                {/* Simulated Metrics Card */}
+                <div
+                  className="glass-card p-3 flex flex-col gap-1 border border-black/[0.05]"
+                  style={{ borderRadius: `calc(${form.radius} * 0.7)` }}
+                >
+                  <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wide">Agent Efficiency Rate</p>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-xl font-black text-foreground">98.4%</span>
+                    <span className="text-[9px] text-success font-bold">+1.2% this week</span>
+                  </div>
+
+                  {/* SVG Dynamic Theme Chart */}
+                  <svg className="w-full h-8 mt-1" viewBox="0 0 100 20" fill="none">
+                    <path
+                      d="M0 15 Q 25 5, 50 12 T 100 2"
+                      stroke={form.primaryHex}
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M0 15 Q 25 5, 50 12 T 100 2 L 100 20 L 0 20 Z"
+                      fill={`url(#grad)`}
+                      opacity="0.15"
+                    />
+                    <defs>
+                      <linearGradient id="grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor={form.primaryHex} />
+                        <stop offset="100%" stopColor={form.gradientEndHex} />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                </div>
+
+                {/* Components Showcase */}
+                <div className="grid grid-cols-2 gap-2">
+                  {/* Card 1: Buttons */}
+                  <div
+                    className="p-3 bg-white border border-black/[0.05] flex flex-col gap-2"
+                    style={{ borderRadius: `calc(${form.radius} * 0.6)` }}
+                  >
+                    <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wide">Buttons & Badges</p>
+                    <div className="flex flex-col gap-1.5">
+                      <button
+                        className="w-full text-white text-[9px] font-bold py-1 px-2"
+                        style={{ background: form.primaryHex, borderRadius: `calc(${form.radius} * 0.4)` }}
+                      >
+                        Primary Action
+                      </button>
+                      <button
+                        className="w-full text-white text-[9px] font-bold py-1 px-2"
+                        style={{ background: form.accentHex, borderRadius: `calc(${form.radius} * 0.4)` }}
+                      >
+                        Secondary / Highlight
+                      </button>
+                      <div className="flex gap-1.5 mt-0.5">
+                        <span className="px-2 py-0.5 rounded text-[8px] font-bold text-white" style={{ background: form.successHex }}>Success</span>
+                        <span className="px-2 py-0.5 rounded text-[8px] font-bold text-white" style={{ background: form.errorHex }}>Error</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Card 2: Glass Inputs */}
+                  <div
+                    className="p-3 bg-white border border-black/[0.05] flex flex-col gap-2"
+                    style={{ borderRadius: `calc(${form.radius} * 0.6)` }}
+                  >
+                    <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wide">Interactive Forms</p>
+                    <div className="flex flex-col gap-1.5">
+                      <input
+                        type="text"
+                        readOnly
+                        value="Glass Textbox Focus..."
+                        style={{ borderRadius: `calc(${form.radius} * 0.4)`, borderColor: form.primaryHex }}
+                        className="w-full px-2 py-1 text-[9px] bg-white border focus:outline-none"
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-3.5 h-3.5 rounded border border-border bg-white flex items-center justify-center text-white" style={{ background: form.primaryHex, borderRadius: `calc(${form.radius} * 0.2)` }}>
+                          <CheckSquare className="w-2.5 h-2.5 text-white" />
+                        </span>
+                        <span className="text-[9px] text-muted-foreground">Standardized toggle</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dynamic Table Showcase */}
+                <div
+                  className="bg-white border border-black/[0.05] overflow-hidden"
+                  style={{ borderRadius: `calc(${form.radius} * 0.6)` }}
+                >
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-black/[0.02] border-b border-black/[0.05] text-[9px] font-bold text-muted-foreground">
+                        <th className="px-2 py-1">Agent ID</th>
+                        <th className="px-2 py-1">Role</th>
+                        <th className="px-2 py-1 text-right">Activity</th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-[9px] font-mono">
+                      <tr className="border-b border-black/[0.03]">
+                        <td className="px-2 py-1.5 font-bold text-foreground">Survey Gen</td>
+                        <td className="px-2 py-1.5">Collector</td>
+                        <td className="px-2 py-1.5 text-right text-success font-semibold">Active</td>
+                      </tr>
+                      <tr>
+                        <td className="px-2 py-1.5 font-bold text-foreground">Synthesis</td>
+                        <td className="px-2 py-1.5">Summarizer</td>
+                        <td className="px-2 py-1.5 text-right text-muted-foreground">Muted</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
-/* ─── Settings Page ──────────────────────────────────────── */
-
-export default function SettingsPage() {
+// Internal Color Picker Sub-component
+function ColorField({
+  label,
+  description,
+  hex,
+  compact = false,
+  onChange
+}: {
+  label: string;
+  description?: string;
+  hex: string;
+  compact?: boolean;
+  onChange: (hex: string) => void;
+}) {
   return (
-    <div className="p-4 md:p-8 max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-1">
-          <Settings className="w-6 h-6 text-primary" />
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Settings</h1>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Customize the appearance of your workspace
-        </p>
+    <div className={cn("flex flex-col", compact ? "gap-1" : "gap-1.5")}>
+      <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wide">
+        {label}
+      </label>
+      <div className="flex items-center gap-2">
+        <label className="relative cursor-pointer">
+          <input
+            type="color"
+            value={hex}
+            onChange={e => onChange(e.target.value)}
+            className="sr-only"
+          />
+          <span
+            className="w-8 h-8 rounded-xl border-2 border-white shadow-md block ring-1 ring-black/10 transition-transform hover:scale-105 active:scale-95"
+            style={{ background: hex }}
+          />
+        </label>
+        <input
+          type="text"
+          value={hex}
+          onChange={e => {
+            const v = e.target.value;
+            if (/^#[0-9a-fA-F]{0,6}$/.test(v)) onChange(v);
+          }}
+          className="glass-input rounded-xl px-2.5 py-1.5 text-xs font-mono text-foreground outline-none w-24 shrink-0 border border-border"
+        />
       </div>
-
-      <ThemeSection />
+      {description && !compact && (
+        <p className="text-[9px] text-muted-foreground/80 mt-0.5 leading-normal">{description}</p>
+      )}
     </div>
   );
 }

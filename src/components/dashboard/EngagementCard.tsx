@@ -68,7 +68,7 @@ export function EngagementCard({
                   className={cn(
                     "w-2.5 h-2.5",
                     engagement.progress[step]
-                      ? "text-primary drop-shadow-[0_0_4px_hsla(24,58%,25%,0.4)]"
+                      ? "text-primary drop-shadow-[0_0_4px_hsl(var(--primary)/0.4)]"
                       : "text-muted-foreground/20"
                   )}
                 />

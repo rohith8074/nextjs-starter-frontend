@@ -1,16 +1,18 @@
 "use client";
 
-import { useState, useRef, useEffect, Suspense } from "react";
+import { useState, useRef, useEffect, useCallback, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Send, Bot, User, Loader2, Play, Search, AlertCircle, RefreshCw,
   CheckCircle2, Zap, FileText, FolderOpen, ClipboardList,
   FileSearch, BarChart3, Sparkles, ChevronDown, ChevronRight,
-  Database, Cpu, X, Plug, Layers, Lock,
+  Database, Cpu, X, Plug, Layers, Lock, History,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useChatStream, ChatEvent } from "@/hooks/use-chat-stream";
+import { useChatHistory, type ChatSession } from "@/hooks/use-chat-history";
+import { ChatHistoryDrawer } from "@/components/ui/chat-history-drawer";
 import { cn } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
 
@@ -452,12 +454,43 @@ function SidebarSection({ title, icon: Icon, iconColor, count, children }: { tit
 }
 
 function AgentConsole() {
-  const { messages, isStreaming, activeEvents, activeFiles, detectedSkills, detectedClient, sendMessage, stopStream } = useChatStream();
+  const { messages, setMessages, isStreaming, activeEvents, activeFiles, detectedSkills, detectedClient, sendMessage, stopStream, resetChat } = useChatStream();
+  const { sessions, saveSession, deleteSession, clearAllSessions } = useChatHistory();
   const [input, setInput] = useState("");
   const [previewFile, setPreviewFile] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const initialSentRef = useRef(false);
+  const prevStreamingRef = useRef(false);
   const searchParams = useSearchParams();
+
+  // Auto-save session when streaming finishes
+  useEffect(() => {
+    if (prevStreamingRef.current && !isStreaming && messages.length > 0) {
+      const id = saveSession(messages, activeSessionId ?? undefined);
+      if (id && !activeSessionId) setActiveSessionId(id);
+    }
+    prevStreamingRef.current = isStreaming;
+  }, [isStreaming, messages, saveSession, activeSessionId]);
+
+  const handleRestoreSession = useCallback(
+    (session: ChatSession) => {
+      if (!session) return;
+      setMessages(session.messages);
+      setActiveSessionId(session.id);
+    },
+    [setMessages]
+  );
+
+  const handleNewChat = useCallback(() => {
+    // Save current conversation if it has messages
+    if (messages.length > 0) {
+      saveSession(messages, activeSessionId ?? undefined);
+    }
+    resetChat();
+    setActiveSessionId(null);
+  }, [messages, saveSession, activeSessionId, resetChat]);
 
   useEffect(() => {
     if (initialSentRef.current) return;
@@ -499,6 +532,16 @@ function AgentConsole() {
         {previewFile && <DataFilePreview fileName={previewFile} onClose={() => setPreviewFile(null)} />}
       </AnimatePresence>
 
+      <ChatHistoryDrawer
+        isOpen={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        sessions={sessions}
+        onSelectSession={(session) => handleRestoreSession(session)}
+        onDeleteSession={deleteSession}
+        onClearAll={clearAllSessions}
+        activeSessionId={activeSessionId}
+      />
+
       <div className="flex-1 flex flex-col relative overflow-hidden">
         <div className="h-14 px-4 md:px-6 glass flex items-center justify-between sticky top-0 z-10">
           <div className="flex items-center gap-3">
@@ -514,15 +557,27 @@ function AgentConsole() {
               </p>
             </div>
           </div>
-          <button className="p-2 hover:bg-black/[0.04] rounded-xl text-muted-foreground transition-colors" title="New Chat">
-            <RefreshCw className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setHistoryOpen(true)}
+              className="p-2 hover:bg-black/[0.04] rounded-xl text-muted-foreground transition-colors flex items-center gap-1.5 group"
+              title="Chat History"
+            >
+              <History className="w-4 h-4 group-hover:text-primary transition-colors" />
+              <span className="text-[11px] font-medium hidden sm:inline group-hover:text-primary transition-colors">
+                History
+              </span>
+            </button>
+            <button onClick={handleNewChat} className="p-2 hover:bg-black/[0.04] rounded-xl text-muted-foreground transition-colors" title="New Chat">
+              <RefreshCw className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 md:px-6 py-5 space-y-4">
           {messages.length === 0 && (
             <div className="h-full flex flex-col items-center justify-center text-center">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-[#A65A2C] flex items-center justify-center mb-4 shadow-[0_6px_24px_hsla(24,58%,25%,0.25)]">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary-gradient-end flex items-center justify-center mb-4 shadow-lg shadow-primary/20">
                 <Bot className="w-7 h-7 text-white" />
               </div>
               <h3 className="text-lg font-semibold text-foreground">How can I help with your engagement?</h3>
@@ -562,7 +617,7 @@ function AgentConsole() {
                   <div className="max-w-[90%] space-y-2.5">
                     {showPipelineForThis && <AgentPipelineStream events={activeEvents} isStreaming={isStreaming} />}
                     {msg.role === "user" ? (
-                      <div className="rounded-xl px-4 py-3 bg-gradient-to-br from-primary to-[#A65A2C] text-white shadow-[0_4px_16px_hsla(24,58%,25%,0.15)]">
+                      <div className="rounded-xl px-4 py-3 bg-gradient-to-br from-primary to-primary-gradient-end text-white shadow-md shadow-primary/10">
                         <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                       </div>
                     ) : msg.content ? (
@@ -611,7 +666,7 @@ function AgentConsole() {
                 <AlertCircle className="w-4 h-4" />
               </button>
             ) : (
-              <button type="submit" disabled={!input.trim()} className="p-3 rounded-xl bg-gradient-to-br from-primary to-[#A65A2C] text-white hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-sm">
+              <button type="submit" disabled={!input.trim()} className="p-3 rounded-xl bg-gradient-to-br from-primary to-primary-gradient-end text-white hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-sm shadow-primary/10">
                 <Send className="w-4 h-4" />
               </button>
             )}

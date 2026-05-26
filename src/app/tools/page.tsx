@@ -331,8 +331,11 @@ function ToolLogo({ tool }: { tool: ReadyTool }) {
   return (
     <div className="w-11 h-11 rounded-xl glass-card flex items-center justify-center flex-shrink-0 bg-white">
       {!err
-        ? <img src={tool.logo} alt={tool.name} className="w-6 h-6 object-contain"
+        ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={tool.logo} alt={tool.name} className="w-6 h-6 object-contain"
                onError={() => setErr(true)} />
+        )
         : <Globe className="w-5 h-5 text-muted-foreground" />
       }
     </div>
@@ -551,7 +554,6 @@ export default function IntegrationsPage() {
   // TODO: Replace with real status fetched from your integrations backend
   const [liveStatus] = useState<Record<string, Status>>({});
   const composioOk = false;
-  const loading = false;
 
   const { isEnabled, toggle: toggleEnabled, enabledList } = useEnabledIntegrations();
 

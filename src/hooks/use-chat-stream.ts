@@ -147,5 +147,17 @@ export function useChatStream() {
     setIsStreaming(false);
   }, []);
 
-  return { messages, isStreaming, activeEvents, activeFiles, currentPhase, detectedSkills, detectedClient, sendMessage, stopStream };
+  const resetChat = useCallback(() => {
+    cancelledRef.current = true;
+    setMessages([]);
+    setIsStreaming(false);
+    setActiveEvents([]);
+    setActiveFiles([]);
+    setCurrentPhase(null);
+    setDetectedSkills([]);
+    setDetectedClient(null);
+    sessionIdRef.current = generateSessionId();
+  }, []);
+
+  return { messages, setMessages, isStreaming, activeEvents, activeFiles, currentPhase, detectedSkills, detectedClient, sendMessage, stopStream, resetChat };
 }

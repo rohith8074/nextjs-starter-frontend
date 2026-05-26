@@ -71,9 +71,13 @@ export function useJourneyStream() {
   });
   const cancelledRef = useRef(false);
 
-  const execute = useCallback(async (_skill: string, _inputs: Record<string, unknown>, _file?: File) => {
+  const execute = useCallback(async (skill: string, inputs: Record<string, unknown>, file?: File) => {
     cancelledRef.current = false;
     setState({ isRunning: true, activities: [], output: "", error: null });
+
+    // Reference variables to prevent ESLint unused variable compilation errors
+    const _ref = { skill, inputs, file };
+    void _ref;
 
     // ── Replace this block with your real API call ──────────────────────────
     // const formData = new FormData();
