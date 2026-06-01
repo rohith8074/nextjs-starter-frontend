@@ -6,6 +6,26 @@ import { generateThemeVars } from "./utils";
 
 const STORAGE_KEY = "ui-theme";
 const CUSTOM_KEY  = "ui-custom-themes";
+const DELETED_KEY = "ui-deleted-themes";
+
+const BUILTIN_IDS = new Set(themes.map(t => t.id));
+
+// Merge built-in presets with user customisations:
+// - a custom theme sharing a built-in id OVERRIDES that preset (in-place edits)
+// - ids in `deleted` are hidden from the list
+// - remaining customs are appended as brand-new themes
+function mergeThemes(custom: Theme[], deleted: string[]): Theme[] {
+  const overrides = new Map(custom.map(t => [t.id, t]));
+  const deletedSet = new Set(deleted);
+
+  const base = themes
+    .filter(t => !deletedSet.has(t.id))
+    .map(t => overrides.get(t.id) ?? t);
+
+  const pureCustom = custom.filter(t => !BUILTIN_IDS.has(t.id) && !deletedSet.has(t.id));
+
+  return [...base, ...pureCustom];
+}
 
 type ThemeContextType = {
   current:          Theme;
@@ -30,16 +50,19 @@ const ThemeContext = createContext<ThemeContextType>({
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [currentId,    setCurrentId]    = useState("default");
   const [customThemes, setCustomThemes] = useState<Theme[]>([]);
+  const [deletedIds,   setDeletedIds]   = useState<string[]>([]);
   const [previewTheme, setPreviewTheme] = useState<Theme | null>(null);
 
   // Restore saved theme + custom themes on mount
   useEffect(() => {
     const savedId = localStorage.getItem(STORAGE_KEY) ?? "default";
     const savedCustom: Theme[] = JSON.parse(localStorage.getItem(CUSTOM_KEY) ?? "[]");
+    const savedDeleted: string[] = JSON.parse(localStorage.getItem(DELETED_KEY) ?? "[]");
 
     setCustomThemes(savedCustom);
+    setDeletedIds(savedDeleted);
 
-    const all = [...themes, ...savedCustom];
+    const all = mergeThemes(savedCustom, savedDeleted);
     const found = all.find(t => t.id === savedId) ?? defaultTheme;
     applyThemeVars(found);
     setCurrentId(found.id);
@@ -47,7 +70,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // System dark theme preference tracking
   useEffect(() => {
-    const all = [...themes, ...customThemes];
+    const all = mergeThemes(customThemes, deletedIds);
     const activeTheme = previewTheme || all.find(t => t.id === currentId) || defaultTheme;
 
     if (activeTheme.mode !== "system") return;
@@ -59,21 +82,28 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     mediaQuery.addEventListener("change", listener);
     return () => mediaQuery.removeEventListener("change", listener);
-  }, [currentId, customThemes, previewTheme]);
+  }, [currentId, customThemes, deletedIds, previewTheme]);
 
   const setTheme = useCallback((id: string) => {
-    const all = [...themes, ...customThemes];
+    const all = mergeThemes(customThemes, deletedIds);
     const found = all.find(t => t.id === id) ?? defaultTheme;
     applyThemeVars(found);
     setCurrentId(id);
     setPreviewTheme(null);
     localStorage.setItem(STORAGE_KEY, id);
-  }, [customThemes]);
+  }, [customThemes, deletedIds]);
 
   const addCustomTheme = useCallback((theme: Theme) => {
     setCustomThemes(prev => {
       const updated = [...prev.filter(t => t.id !== theme.id), theme];
       localStorage.setItem(CUSTOM_KEY, JSON.stringify(updated));
+      return updated;
+    });
+    // Saving a theme (incl. an edited built-in) un-hides it if it was deleted
+    setDeletedIds(prev => {
+      if (!prev.includes(theme.id)) return prev;
+      const updated = prev.filter(d => d !== theme.id);
+      localStorage.setItem(DELETED_KEY, JSON.stringify(updated));
       return updated;
     });
     applyThemeVars(theme);
@@ -83,11 +113,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const deleteCustomTheme = useCallback((id: string) => {
+    // Drop any custom theme / built-in override with this id
     setCustomThemes(prev => {
       const updated = prev.filter(t => t.id !== id);
       localStorage.setItem(CUSTOM_KEY, JSON.stringify(updated));
       return updated;
     });
+    // Built-in presets can't be removed from the registry, so mark them hidden
+    if (BUILTIN_IDS.has(id)) {
+      setDeletedIds(prev => {
+        const updated = prev.includes(id) ? prev : [...prev, id];
+        localStorage.setItem(DELETED_KEY, JSON.stringify(updated));
+        return updated;
+      });
+    }
     // Fall back to default if active theme was deleted
     setCurrentId(prev => {
       if (prev === id) {
@@ -101,7 +140,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // Live customizer preview methods (transient adjustments in UI before saving)
   const updateThemePreview = useCallback((options: Partial<Theme>) => {
-    const all = [...themes, ...customThemes];
+    const all = mergeThemes(customThemes, deletedIds);
     const base = all.find(t => t.id === currentId) || defaultTheme;
     
     // Construct preview theme configuration
@@ -117,16 +156,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     setPreviewTheme(merged);
     applyThemeVars(merged);
-  }, [currentId, customThemes]);
+  }, [currentId, customThemes, deletedIds]);
 
   const resetThemePreview = useCallback(() => {
     setPreviewTheme(null);
-    const all = [...themes, ...customThemes];
+    const all = mergeThemes(customThemes, deletedIds);
     const found = all.find(t => t.id === currentId) ?? defaultTheme;
     applyThemeVars(found);
-  }, [currentId, customThemes]);
+  }, [currentId, customThemes, deletedIds]);
 
-  const allThemes   = [...themes, ...customThemes];
+  const allThemes   = mergeThemes(customThemes, deletedIds);
   const currentTheme = previewTheme || allThemes.find(t => t.id === currentId) || defaultTheme;
 
   return (

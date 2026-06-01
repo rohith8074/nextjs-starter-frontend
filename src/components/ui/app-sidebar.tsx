@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/sidebar"
 import Logo from "../logo/Logo"
 import Link from "next/link"
+import { useTheme } from "@/lib/themes/ThemeProvider"
 
 const data = {
     user: {
@@ -74,6 +75,10 @@ const data = {
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+    const { current } = useTheme();
+    const isCustomBrand = current.id !== "default";
+    const brandName = isCustomBrand ? current.label : "Lyzr AI";
+
     return (
         <Sidebar collapsible="offcanvas" {...props}>
             <SidebarHeader>
@@ -81,8 +86,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:p-1.5!">
                             <Link href="/">
-                                <Logo />
-                                <span className="text-base font-semibold">Lyzr AI</span>
+                                {current.logoUrl ? (
+                                    <span className="flex size-[42px] items-center justify-center overflow-hidden rounded-lg bg-white">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src={current.logoUrl}
+                                            alt={`${brandName} logo`}
+                                            className="size-full object-contain p-0.5"
+                                        />
+                                    </span>
+                                ) : (
+                                    <Logo />
+                                )}
+                                <span className="text-base font-semibold">{brandName}</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

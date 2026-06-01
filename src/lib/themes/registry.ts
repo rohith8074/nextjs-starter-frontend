@@ -2,6 +2,8 @@ export type Theme = {
   id: string;
   label: string;
   initials: string;
+  /** Optional company logo URL (served from /public/logos). Falls back to initials when absent. */
+  logoUrl?: string;
   primaryHex: string;
   sidebarHex: string;
   accentHex: string;
@@ -388,6 +390,31 @@ export const themes: Theme[] = [
     motion: "reduced",
     mode: "dark",
     radius: "0.25rem",
+    vars: {}
+  },
+  {
+    id: "livenation",
+    label: "Live Nation",
+    initials: "LN",
+    primaryHex: "#E21836",
+    sidebarHex: "#1D1D1D",
+    accentHex: "#E7465E",
+    gradientEndHex: "#9E1025",
+    successHex: "#1B836B",
+    warningHex: "#FFA726",
+    errorHex: "#ED5067",
+    infoHex: "#5FACFF",
+    backgroundHex: "#000000",
+    cardHex: "#2A2A2A",
+    borderHex: "#3A3A3A",
+    textPrimaryHex: "#F9F9F9",
+    textSecondaryHex: "#AAAAAA",
+    fontFamily: "Inter",
+    density: "comfortable",
+    sidebarVariant: "dark",
+    motion: "premium",
+    mode: "dark",
+    radius: "0.375rem",
     vars: {}
   },
   {

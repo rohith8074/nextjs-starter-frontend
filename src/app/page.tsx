@@ -8,6 +8,7 @@ import { EngagementCard } from "@/components/dashboard/EngagementCard";
 import { InsightRow } from "@/components/dashboard/InsightRow";
 import { SearchBar } from "@/components/dashboard/SearchBar";
 import Logo from "@/components/logo/Logo";
+import { useTheme } from "@/lib/themes/ThemeProvider";
 import type { DashboardInsight, EngagementData, SuggestedAction } from "@/lib/types";
 
 
@@ -39,6 +40,7 @@ const SUGGESTED_ACTIONS: SuggestedAction[] = [
 
 export default function Dashboard() {
   const router = useRouter();
+  const { current } = useTheme();
   const [showAllInsights, setShowAllInsights] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -48,8 +50,21 @@ export default function Dashboard() {
     <div className="px-4 py-5 sm:px-6 max-w-[1050px] mx-auto space-y-8">
       <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center justify-center text-center min-h-[calc(100vh-6rem)]">
         <div className="mb-4 flex items-center gap-2.5">
-          <Logo size={36} />
-          <span className="text-2xl font-semibold text-foreground">lyzr</span>
+          {current.logoUrl ? (
+            <span className="flex size-9 items-center justify-center overflow-hidden rounded-lg bg-white border border-black/10 shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={current.logoUrl}
+                alt={`${current.label} logo`}
+                className="size-full object-contain p-0.5"
+              />
+            </span>
+          ) : (
+            <Logo size={36} />
+          )}
+          <span className="text-2xl font-semibold text-foreground">
+            {current.id !== "default" ? current.label : "lyzr"}
+          </span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">Welcome, <span className="text-primary">Consultant</span></h1>
         <p className="text-sm text-muted-foreground mt-2">Total Rewards Advisory AgenticOS — Intelligent consulting intelligence</p>
