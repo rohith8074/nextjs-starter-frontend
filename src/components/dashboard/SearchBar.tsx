@@ -1,23 +1,58 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Send, Mic, Paperclip, ArrowRight, ClipboardList, FileSearch, BarChart3, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEnabledIntegrations } from "@/hooks/use-enabled-integrations";
-import { cn } from "@/lib/utils";
 import type { SuggestedAction } from "@/lib/types";
 
-const CLIENT_LOGOS: Record<string, string> = {
-  "Meridian Manufacturing": "https://www.google.com/s2/favicons?domain=emerson.com&sz=64",
-  "TechCorp Solutions": "https://www.google.com/s2/favicons?domain=salesforce.com&sz=64",
-  "Pacific Foods Inc.": "https://www.google.com/s2/favicons?domain=generalmills.com&sz=64",
-};
+function ArtistAvatar({ client }: { client: string }) {
+  if (client === "Bad Bunny") {
+    return (
+      <span className="w-5 h-5 rounded-full bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center justify-center text-[10px] shrink-0 font-bold">
+        🐰
+      </span>
+    );
+  }
+  if (client === "Russell Peters") {
+    return (
+      <span className="w-5 h-5 rounded-full bg-slate-500/10 text-slate-400 border border-slate-500/20 flex items-center justify-center text-[10px] shrink-0 font-bold">
+        🎙️
+      </span>
+    );
+  }
+  if (client === "Diljit Dosanjh") {
+    return (
+      <span className="w-5 h-5 rounded-full bg-white text-black border border-white/20 flex items-center justify-center text-[10px] font-black shrink-0">
+        D
+      </span>
+    );
+  }
+  if (client === "Iron Maiden") {
+    return (
+      <span className="w-5 h-5 rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center text-[10px] shrink-0 font-bold">
+        🎸
+      </span>
+    );
+  }
+  if (client === "Rosalía") {
+    return (
+      <span className="w-5 h-5 rounded-full bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center text-[10px] shrink-0 font-bold">
+        💃
+      </span>
+    );
+  }
+  return (
+    <span className="w-5 h-5 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center text-[9px] shrink-0 font-bold">
+      {client.slice(0, 2).toUpperCase()}
+    </span>
+  );
+}
 
 const QUICK_CHIPS = [
-  { icon: ClipboardList, label: "Design a Meridian survey", href: "/console" },
-  { icon: FileSearch, label: "Analyze Meridian policies", href: "/console" },
-  { icon: BarChart3, label: "Benchmark Meridian competitors", href: "/console" },
-  { icon: Sparkles, label: "Synthesize Meridian recommendations", href: "/console" },
+  { icon: ClipboardList, label: "Plan a new tour", href: "/tools/skills/survey-designer" },
+  { icon: FileSearch, label: "Compare venue options", href: "/console" },
+  { icon: BarChart3, label: "Optimize travel & cost", href: "/console" },
+  { icon: Sparkles, label: "Review approval queue", href: "/pipeline" },
 ];
 
 interface SearchBarProps {
@@ -89,40 +124,23 @@ export function SearchBar({ query, onChange, onSubmit, suggestedActions }: Searc
         ))}
       </div>
 
-      {/* Suggested actions panel */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
-        className="mt-4 w-full rounded-xl overflow-hidden text-left bg-white/[0.2] backdrop-blur-xl border border-white/[0.18] shadow-sm"
-      >
-        <div className="px-3.5 py-1.5 border-b border-white/[0.15]">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/40">
-            Suggested Actions
-          </p>
-        </div>
-        {suggestedActions.map((action, idx) => (
-          <Link key={idx} href={action.href}>
-            <div
-              className={cn(
-                "flex items-center gap-2.5 px-3.5 py-2 hover:bg-white/[0.3] transition-colors cursor-pointer group",
-                idx !== 0 && "border-t border-white/[0.12]"
-              )}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={CLIENT_LOGOS[action.client] ?? ""}
-                alt={action.client}
-                className="w-5 h-5 rounded object-contain flex-shrink-0"
-              />
-              <p className="text-[11px] text-foreground/70 flex-1 min-w-0 truncate">
+      {/* Suggested actions panel (Bypassed card wrapper, uses transparent two-column grid) */}
+      <div className="mt-6 w-full text-left">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50 mb-3 select-none">
+          Suggested Actions
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
+          {suggestedActions.map((action, idx) => (
+            <Link key={idx} href={action.href} className="flex items-center gap-2.5 py-1 hover:opacity-85 transition-opacity group">
+              <ArtistAvatar client={action.client} />
+              <p className="text-xs text-foreground/80 flex-1 min-w-0 truncate">
                 {action.label} for <span className="font-semibold text-foreground">{action.client}</span>
               </p>
-              <ArrowRight className="w-3 h-3 text-primary/0 group-hover:text-primary/50 transition-colors flex-shrink-0" />
-            </div>
-          </Link>
-        ))}
-      </motion.div>
+              <ArrowRight className="w-3.5 h-3.5 text-primary opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+            </Link>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

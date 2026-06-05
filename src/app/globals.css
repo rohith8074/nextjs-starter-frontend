@@ -136,12 +136,13 @@
 
 html {
   height: 100vh;
+  font-size: var(--ui-font-size, 14px);
 }
 
 body {
   height: 100%;
   margin: 0;
-  font-size: 14px;
+  font-size: 1rem;
   line-height: 1.5;
   letter-spacing: -0.01em;
 }
@@ -156,11 +157,22 @@ body {
   background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%, 100% 100%;
 }
 
+.page-container {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: var(--content-max-width, 1050px);
+}
+
+[data-sidebar="menu"] {
+  gap: var(--sidebar-item-gap, 4px) !important;
+}
+
 .glass-card {
   background: rgba(255, 255, 255, 0.65);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--card-border-color, rgba(0, 0, 0, 0.05));
   box-shadow: var(--shadow-intensity-class, 0 2px 16px rgba(0, 0, 0, 0.03));
   transition: all var(--transition-duration, 0.2s) cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -171,7 +183,7 @@ body {
 
 :is(.dark *) .glass-card {
   background: rgba(20, 20, 25, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--card-border-color, rgba(255, 255, 255, 0.05));
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
 }
 
@@ -460,4 +472,164 @@ body {
   --sidebar-accent-foreground:    0 0% 100%;
   --sidebar-border:               222 55% 18%;
   --sidebar-ring:                 219 100% 26%;
+}
+
+[data-theme="openai"] {
+  --background:                   240 7% 97%;
+  --foreground:                   218 23% 23%;
+  --card:                         0 0% 100%;
+  --card-foreground:              218 23% 23%;
+  --popover:                      0 0% 100%;
+  --popover-foreground:           218 23% 23%;
+  --primary:                      165 82% 35%;
+  --primary-foreground:           0 0% 100%;
+  --secondary:                    165 40% 55%;
+  --secondary-foreground:         0 0% 100%;
+  --muted:                        220 10% 93%;
+  --muted-foreground:             216 15% 52%;
+  --accent:                       165 82% 22%;
+  --accent-foreground:            0 0% 100%;
+  --destructive:                  0 84% 55%;
+  --destructive-foreground:       0 0% 100%;
+  --success:                      152 60% 40%;
+  --success-foreground:           0 0% 100%;
+  --warning:                      38 92% 50%;
+  --warning-foreground:           0 0% 10%;
+  --border:                       0 0% 90%;
+  --input:                        0 0% 90%;
+  --ring:                         165 82% 35%;
+  --radius:                       0.5rem;
+  --chart-1:                      165 82% 35%;
+  --chart-2:                      165 60% 50%;
+  --chart-3:                      165 82% 22%;
+  --chart-4:                      165 40% 65%;
+  --chart-5:                      165 70% 30%;
+  --sidebar:                      220 4% 13%;
+  --sidebar-foreground:           0 0% 92%;
+  --sidebar-primary:              165 82% 45%;
+  --sidebar-primary-foreground:   0 0% 100%;
+  --sidebar-accent:               220 4% 20%;
+  --sidebar-accent-foreground:    0 0% 100%;
+  --sidebar-border:               220 4% 18%;
+  --sidebar-ring:                 165 82% 35%;
+}
+
+[data-theme="aws"] {
+  --background:                   180 4% 95%;
+  --foreground:                   220 17% 10%;
+  --card:                         0 0% 100%;
+  --card-foreground:              220 17% 10%;
+  --popover:                      0 0% 100%;
+  --popover-foreground:           220 17% 10%;
+  --primary:                      36 100% 50%;
+  --primary-foreground:           0 0% 10%;
+  --secondary:                    36 60% 55%;
+  --secondary-foreground:         0 0% 10%;
+  --muted:                        180 5% 90%;
+  --muted-foreground:             214 9% 36%;
+  --accent:                       36 100% 32%;
+  --accent-foreground:            0 0% 100%;
+  --destructive:                  0 84% 55%;
+  --destructive-foreground:       0 0% 100%;
+  --success:                      152 60% 40%;
+  --success-foreground:           0 0% 100%;
+  --warning:                      38 92% 50%;
+  --warning-foreground:           0 0% 10%;
+  --border:                       180 8% 92%;
+  --input:                        180 8% 92%;
+  --ring:                         36 100% 50%;
+  --radius:                       0.25rem;
+  --chart-1:                      36 100% 50%;
+  --chart-2:                      213 28% 35%;
+  --chart-3:                      36 80% 38%;
+  --chart-4:                      36 60% 65%;
+  --chart-5:                      213 28% 25%;
+  --sidebar:                      213 28% 19%;
+  --sidebar-foreground:           0 0% 90%;
+  --sidebar-primary:              36 100% 60%;
+  --sidebar-primary-foreground:   0 0% 10%;
+  --sidebar-accent:               213 25% 26%;
+  --sidebar-accent-foreground:    0 0% 100%;
+  --sidebar-border:               213 25% 24%;
+  --sidebar-ring:                 36 100% 50%;
+}
+
+[data-theme="livenation"] {
+  --background:                   0 0% 0%;
+  --foreground:                   0 0% 98%;
+  --card:                         0 0% 16%;
+  --card-foreground:              0 0% 98%;
+  --popover:                      0 0% 16%;
+  --popover-foreground:           0 0% 98%;
+  --primary:                      351 81% 49%;
+  --primary-foreground:           0 0% 100%;
+  --secondary:                    351 50% 60%;
+  --secondary-foreground:         0 0% 100%;
+  --muted:                        0 0% 20%;
+  --muted-foreground:             0 0% 67%;
+  --accent:                       351 81% 33%;
+  --accent-foreground:            0 0% 100%;
+  --destructive:                  0 84% 55%;
+  --destructive-foreground:       0 0% 100%;
+  --success:                      152 60% 40%;
+  --success-foreground:           0 0% 100%;
+  --warning:                      38 92% 50%;
+  --warning-foreground:           0 0% 10%;
+  --border:                       0 0% 23%;
+  --input:                        0 0% 23%;
+  --ring:                         351 81% 49%;
+  --radius:                       0.375rem;
+  --chart-1:                      351 81% 49%;
+  --chart-2:                      351 50% 65%;
+  --chart-3:                      351 81% 33%;
+  --chart-4:                      351 30% 70%;
+  --chart-5:                      351 70% 42%;
+  --sidebar:                      0 0% 11%;
+  --sidebar-foreground:           0 0% 90%;
+  --sidebar-primary:              351 81% 55%;
+  --sidebar-primary-foreground:   0 0% 100%;
+  --sidebar-accent:               0 0% 18%;
+  --sidebar-accent-foreground:    0 0% 100%;
+  --sidebar-border:               0 0% 16%;
+  --sidebar-ring:                 351 81% 49%;
+}
+
+[data-theme="salesforce"] {
+  --background:                   0 0% 95%;
+  --foreground:                   0 7% 3%;
+  --card:                         0 0% 100%;
+  --card-foreground:              0 7% 3%;
+  --popover:                      0 0% 100%;
+  --popover-foreground:           0 7% 3%;
+  --primary:                      207 99% 42%;
+  --primary-foreground:           0 0% 100%;
+  --secondary:                    207 60% 55%;
+  --secondary-foreground:         0 0% 100%;
+  --muted:                        0 0% 90%;
+  --muted-foreground:             30 3% 31%;
+  --accent:                       207 99% 22%;
+  --accent-foreground:            0 0% 100%;
+  --destructive:                  0 84% 55%;
+  --destructive-foreground:       0 0% 100%;
+  --success:                      152 60% 40%;
+  --success-foreground:           0 0% 100%;
+  --warning:                      38 92% 50%;
+  --warning-foreground:           0 0% 10%;
+  --border:                       20 4% 86%;
+  --input:                        20 4% 86%;
+  --ring:                         207 99% 42%;
+  --radius:                       0.5rem;
+  --chart-1:                      207 99% 42%;
+  --chart-2:                      207 60% 55%;
+  --chart-3:                      207 99% 28%;
+  --chart-4:                      207 40% 68%;
+  --chart-5:                      207 80% 35%;
+  --sidebar:                      0 0% 95%;
+  --sidebar-foreground:           0 7% 15%;
+  --sidebar-primary:              207 99% 42%;
+  --sidebar-primary-foreground:   0 0% 100%;
+  --sidebar-accent:               0 0% 88%;
+  --sidebar-accent-foreground:    0 7% 15%;
+  --sidebar-border:               0 0% 86%;
+  --sidebar-ring:                 207 99% 42%;
 }

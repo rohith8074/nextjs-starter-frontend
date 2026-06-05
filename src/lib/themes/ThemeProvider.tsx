@@ -7,6 +7,7 @@ import { generateThemeVars } from "./utils";
 const STORAGE_KEY = "ui-theme";
 const CUSTOM_KEY  = "ui-custom-themes";
 const DELETED_KEY = "ui-deleted-themes";
+const DARK_KEY    = "ui-theme-dark";
 
 const BUILTIN_IDS = new Set(themes.map(t => t.id));
 
@@ -192,6 +193,20 @@ function applyThemeVars(theme: Theme) {
   // Set global theme data selector
   root.setAttribute("data-theme", theme.id);
 
+  // Dynamic App Title
+  const titleVal = theme.brandName || theme.label || "Lyzr AI";
+  document.title = `${titleVal} | Lyzr AI Enterprise`;
+
+  // Dynamic Favicon Override
+  const faviconUrl = theme.faviconUrl || "/favicon.ico";
+  let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "icon";
+    document.getElementsByTagName("head")[0].appendChild(link);
+  }
+  link.href = faviconUrl;
+
   // Generate detailed dynamic corporate variables
   const computed = generateThemeVars(theme);
 
@@ -217,4 +232,8 @@ function applyThemeVars(theme: Theme) {
   } else {
     root.classList.remove("dark");
   }
+
+  try {
+    localStorage.setItem(DARK_KEY, isDark ? "1" : "0");
+  } catch {}
 }

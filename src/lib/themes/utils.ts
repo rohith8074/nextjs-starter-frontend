@@ -122,14 +122,27 @@ export function generateThemeVars(theme: Omit<Theme, "vars">): Record<string, st
     densityGap = "1.5rem";
   }
 
-  // Shadow variables based on elevation intensity
-  const shadowColor = `${p.h} ${p.s}% ${Math.max(10, p.l - 15)}%`;
-  let shadowOpacity = "0.03";
-  let shadowIntensityClass = "0 1px 4px rgba(0,0,0,0.02)";
-  if (theme.motion === "premium" || theme.id !== "deloitte") {
-    shadowOpacity = "0.08";
-    shadowIntensityClass = "0 4px 16px hsla(" + shadowColor + ", 0.08)";
+  // Typography font selections
+  let fontSansVar = "'Inter', system-ui, sans-serif";
+  let fontHeadingVar = "'Playfair Display', Georgia, serif";
+  const fontMonoVar = "'JetBrains Mono', monospace";
+
+  if (theme.fontFamily === "Segoe UI") {
+    fontSansVar = "'Segoe UI', system-ui, sans-serif";
+    fontHeadingVar = "'Segoe UI', system-ui, sans-serif";
+  } else if (theme.fontFamily === "Roboto") {
+    fontSansVar = "'Roboto', system-ui, sans-serif";
+    fontHeadingVar = "'Roboto', system-ui, sans-serif";
+  } else if (theme.fontFamily === "IBM Plex Sans") {
+    fontSansVar = "'IBM Plex Sans', system-ui, sans-serif";
+    fontHeadingVar = "'IBM Plex Sans', system-ui, sans-serif";
+  } else if (theme.fontFamily === "System-UI") {
+    fontSansVar = "system-ui, sans-serif";
+    fontHeadingVar = "system-ui, sans-serif";
   }
+
+  // Heading font serif/sans toggle mapping
+  const headingFontVal = theme.headingFontToggle === "sans" ? "var(--font-sans-custom)" : fontHeadingVar;
 
   // Sidebar styling depending on variant setting
   let sidebarBg = hexToHslStr(theme.sidebarHex);
@@ -159,25 +172,6 @@ export function generateThemeVars(theme: Omit<Theme, "vars">): Record<string, st
     sidebarAccentFg = hexToHslStr(theme.primaryHex);
   }
 
-  // Typography font selections
-  let fontSansVar = "'Inter', system-ui, sans-serif";
-  let fontHeadingVar = "'Playfair Display', Georgia, serif";
-  const fontMonoVar = "'JetBrains Mono', monospace";
-
-  if (theme.fontFamily === "Segoe UI") {
-    fontSansVar = "'Segoe UI', system-ui, sans-serif";
-    fontHeadingVar = "'Segoe UI', system-ui, sans-serif";
-  } else if (theme.fontFamily === "Roboto") {
-    fontSansVar = "'Roboto', system-ui, sans-serif";
-    fontHeadingVar = "'Roboto', system-ui, sans-serif";
-  } else if (theme.fontFamily === "IBM Plex Sans") {
-    fontSansVar = "'IBM Plex Sans', system-ui, sans-serif";
-    fontHeadingVar = "'IBM Plex Sans', system-ui, sans-serif";
-  } else if (theme.fontFamily === "System-UI") {
-    fontSansVar = "system-ui, sans-serif";
-    fontHeadingVar = "system-ui, sans-serif";
-  }
-
   // Animation motion controls
   let transitionDuration = "0.2s";
   if (theme.motion === "none") {
@@ -188,13 +182,77 @@ export function generateThemeVars(theme: Omit<Theme, "vars">): Record<string, st
     transitionDuration = "0.35s";
   }
 
+  // Sidebar width mappings
+  const sidebarWidthVal = theme.sidebarWidthPx ? `${theme.sidebarWidthPx}px` : (theme.sidebarWidth === "narrow" ? "220px" : theme.sidebarWidth === "wide" ? "320px" : "272px");
+
+  // Sidebar item gap mappings
+  const sidebarItemGapVal = theme.sidebarItemGap === "dense" ? "2px" : theme.sidebarItemGap === "relaxed" ? "8px" : "4px";
+
+  // Global UI font scale mappings
+  const uiFontScaleVal = theme.uiFontScale === "compact" ? "13px" : theme.uiFontScale === "large" ? "16px" : theme.uiFontScale === "xl" ? "18px" : "14px";
+
+  // Content max-width mappings
+  const contentMaxWidthVal = theme.contentMaxWidth === "narrow" ? "900px" : theme.contentMaxWidth === "wide" ? "1400px" : theme.contentMaxWidth === "full" ? "100%" : "1050px";
+
+  // Shadow variables based on elevation intensity
+  const shadowColor = `${p.h} ${p.s}% ${Math.max(10, p.l - 15)}%`;
+  let shadowOpacity = "0.03";
+  let shadowIntensityClass = "0 1px 4px rgba(0,0,0,0.02)";
+  if (theme.cardShadow === "none") {
+    shadowIntensityClass = "none";
+    shadowOpacity = "0";
+  } else if (theme.cardShadow === "elevated") {
+    shadowOpacity = "0.08";
+    shadowIntensityClass = `0 4px 16px hsla(${shadowColor}, 0.08), 0 2px 4px rgba(0,0,0,0.02)`;
+  } else if (theme.cardShadow === "dramatic") {
+    shadowOpacity = "0.16";
+    shadowIntensityClass = `0 12px 36px hsla(${shadowColor}, 0.16), 0 4px 12px rgba(0,0,0,0.04)`;
+  } else {
+    // subtle
+    shadowOpacity = "0.03";
+    shadowIntensityClass = "0 1px 4px rgba(0,0,0,0.02)";
+  }
+
+  // Card border style mappings
+  const cardBorderColorVal = theme.cardBorder === "none" ? "transparent" : theme.cardBorder === "visible" ? "hsl(var(--border))" : "hsl(var(--border) / 0.3)";
+
+  // High contrast mode overrides
+  let finalBg = hexToHslStr(bg);
+  let finalFg = hexToHslStr(textPrimary);
+  let finalCard = hexToHslStr(card);
+  let finalBorder = hexToHslStr(border);
+  let finalMutedFg = hexToHslStr(textSecondary);
+
+  if (theme.highContrast) {
+    const isDark = theme.mode === "dark";
+    if (isDark) {
+      finalBg = "0 0% 5%";
+      finalFg = "0 0% 98%";
+      finalCard = "0 0% 8%";
+      finalBorder = "0 0% 70%";
+      finalMutedFg = "0 0% 88%";
+      sidebarBg = "0 0% 6%";
+      sidebarFg = "0 0% 98%";
+      sidebarBorder = "0 0% 60%";
+    } else {
+      finalBg = "0 0% 98%";
+      finalFg = "0 0% 5%";
+      finalCard = "0 0% 100%";
+      finalBorder = "0 0% 40%";
+      finalMutedFg = "0 0% 25%";
+      sidebarBg = "0 0% 95%";
+      sidebarFg = "0 0% 5%";
+      sidebarBorder = "0 0% 40%";
+    }
+  }
+
   return {
-    "--background":                   hexToHslStr(bg),
-    "--foreground":                   hexToHslStr(textPrimary),
-    "--card":                         hexToHslStr(card),
-    "--card-foreground":              hexToHslStr(textPrimary),
-    "--popover":                      hexToHslStr(card),
-    "--popover-foreground":           hexToHslStr(textPrimary),
+    "--background":                   finalBg,
+    "--foreground":                   finalFg,
+    "--card":                         finalCard,
+    "--card-foreground":              finalFg,
+    "--popover":                      finalCard,
+    "--popover-foreground":           finalFg,
     
     "--primary":                      hexToHslStr(theme.primaryHex),
     "--primary-foreground":           primaryFg,
@@ -203,7 +261,7 @@ export function generateThemeVars(theme: Omit<Theme, "vars">): Record<string, st
     "--secondary-foreground":         "0 0% 100%",
     
     "--muted":                        hslStr(p.h, Math.min(p.s * 0.1, 10), 93),
-    "--muted-foreground":             hexToHslStr(textSecondary),
+    "--muted-foreground":             finalMutedFg,
     
     "--accent":                       hslStr(p.h, p.s, Math.max(p.l - 14, 8)),
     "--accent-foreground":            "0 0% 100%",
@@ -217,8 +275,8 @@ export function generateThemeVars(theme: Omit<Theme, "vars">): Record<string, st
     "--warning":                      hexToHslStr(warning),
     "--warning-foreground":           "0 0% 10%",
     
-    "--border":                       hexToHslStr(border),
-    "--input":                        hexToHslStr(border),
+    "--border":                       finalBorder,
+    "--input":                        finalBorder,
     "--ring":                         hexToHslStr(theme.primaryHex),
     
     "--radius":                       theme.radius || "0.5rem",
@@ -238,13 +296,20 @@ export function generateThemeVars(theme: Omit<Theme, "vars">): Record<string, st
     "--primary-gradient-end":         hexToHslStr(gradientEnd),
     "--accent-highlight":             hexToHslStr(accent),
     "--font-sans-custom":             fontSansVar,
-    "--font-heading-custom":          fontHeadingVar,
+    "--font-heading-custom":          headingFontVal,
     "--font-mono-custom":             fontMonoVar,
     "--density-padding":              densityPadding,
     "--density-gap":                  densityGap,
     "--transition-duration":          transitionDuration,
     "--shadow-intensity-class":       shadowIntensityClass,
     "--shadow-glow-opacity":          shadowOpacity,
+
+    // Dynamic Sizing Custom Properties
+    "--sidebar-width-custom":         sidebarWidthVal,
+    "--sidebar-item-gap":             sidebarItemGapVal,
+    "--ui-font-size":                 uiFontScaleVal,
+    "--content-max-width":            contentMaxWidthVal,
+    "--card-border-color":            cardBorderColorVal,
     
     // Charts Palette maps
     "--chart-1":                      hexToHslStr(theme.primaryHex),

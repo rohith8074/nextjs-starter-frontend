@@ -24,6 +24,29 @@ export type Theme = {
   mode: "light" | "dark" | "system";
   radius: string;
   vars: Record<string, string>;
+
+  // Extended customization properties
+  hiddenPages?: string[];
+  defaultRoute?: string;
+  sidebarWidth?: "narrow" | "standard" | "wide";
+  sidebarItemGap?: "dense" | "standard" | "relaxed";
+  sidebarPosition?: "left" | "right";
+  sidebarCollapsible?: "offcanvas" | "icon" | "none";
+  sidebarVariantPref?: "sidebar" | "floating" | "inset";
+  uiFontScale?: "compact" | "default" | "large" | "xl";
+  headingFontToggle?: "serif" | "sans";
+  contentMaxWidth?: "narrow" | "standard" | "wide" | "full";
+  cardShadow?: "none" | "subtle" | "elevated" | "dramatic";
+  cardBorder?: "none" | "subtle" | "visible";
+  highContrast?: boolean;
+  brandName?: string;
+  faviconUrl?: string;
+  welcomeMessage?: string;
+  sectionOrder?: string[];
+  focusRingStyle?: "ring" | "outline" | "underline" | "none";
+  scrollbarStyle?: "thin" | "auto" | "hidden";
+  sidebarWidthPx?: number;
+  sidebarItemGapPx?: number;
 };
 
 export const themes: Theme[] = [

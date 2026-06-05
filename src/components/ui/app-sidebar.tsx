@@ -1,23 +1,6 @@
 "use client"
 
 import * as React from "react"
-import {
-    IconDashboard,
-    IconTerminal2,
-    IconPlugConnected,
-    IconSettings,
-    IconBook,
-    IconSitemap,
-    IconFolderOpen,
-    IconClipboardList,
-    IconFileSearch,
-    IconChartBar,
-    IconFileReport,
-    IconUsers,
-    IconChartHistogram,
-    IconGitBranch,
-} from "@tabler/icons-react"
-
 import { NavMain } from "@/components/ui/nav-main"
 import { NavJourneys } from "@/components/ui/nav-journeys"
 import { NavSecondary } from "@/components/ui/nav-secondary"
@@ -34,60 +17,45 @@ import {
 import Logo from "../logo/Logo"
 import Link from "next/link"
 import { useTheme } from "@/lib/themes/ThemeProvider"
-
-const data = {
-    user: {
-        name: "Consultant",
-        email: "consultant@lyzr.ai",
-        avatar: "/avatars/shadcn.jpg",
-    },
-    navTop: [
-        { title: "Dashboard",      url: "/",           icon: IconDashboard       },
-        { title: "Analytics",      url: "/analytics",  icon: IconChartHistogram  },
-        { title: "Agent Console",  url: "/console",    icon: IconTerminal2       },
-    ],
-    navJira: [
-        { title: "Pipeline",       url: "/pipeline",   icon: IconGitBranch       },
-    ],
-    navJourneys: [
-        { title: "Survey Designer",         url: "/tools/skills/survey-designer",         icon: IconClipboardList },
-        { title: "Policy Analyzer",         url: "/tools/skills/policy-analyzer",         icon: IconFileSearch    },
-        { title: "Competitive Benchmarker", url: "/tools/skills/competitive-benchmarker", icon: IconChartBar      },
-        { title: "Synthesis & Recs",        url: "/tools/skills/synthesis-recommender",   icon: IconFileReport    },
-    ],
-    navTools: [
-        {
-            title: "Tools & Config",
-            url: "/tools",
-            icon: IconPlugConnected,
-            subItems: [
-                { title: "Skills Library",      url: "/tools/skills",        icon: IconBook         },
-                { title: "Integrations",        url: "/tools",               icon: IconPlugConnected },
-                { title: "Agent Architecture",  url: "/tools/architecture",  icon: IconSitemap      },
-                { title: "File System",         url: "/tools/files",         icon: IconFolderOpen   },
-            ],
-        },
-    ],
-    navSecondary: [
-        { title: "User Management", url: "/users",    icon: IconUsers    },
-        { title: "Settings",        url: "/settings", icon: IconSettings },
-    ],
-}
+import { navTop, navJira, navJourneys, navTools, navSecondary, navUser } from "@/config/nav"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { current } = useTheme();
-    const isCustomBrand = current.id !== "default";
-    const brandName = isCustomBrand ? current.label : "Lyzr AI";
+    const brandName = current.brandName || current.label || "Lyzr AI";
+
+    // Filtering hidden pages
+    const hiddenPages = current.hiddenPages || [];
+    const filteredNavTop       = navTop.filter(item => !hiddenPages.includes(item.url));
+    const filteredNavJourneys  = navJourneys.filter(item => !hiddenPages.includes(item.url));
+    const filteredNavJira      = navJira.filter(item => !hiddenPages.includes(item.url));
+
+    const filteredNavTools = navTools
+        .map(group => ({
+            ...group,
+            ...(group.subItems ? { subItems: group.subItems.filter(sub => !hiddenPages.includes(sub.url)) } : {})
+        }))
+        .filter(group => !hiddenPages.includes(group.url) && (group.subItems ? group.subItems.length > 0 : true));
+
+    const filteredNavSecondary = navSecondary.filter(item => !hiddenPages.includes(item.url));
+
+    // Section reordering
+    const defaultOrder = ["top", "journeys", "jira", "tools"];
+    const sectionOrder = current.sectionOrder || defaultOrder;
 
     return (
-        <Sidebar collapsible="offcanvas" {...props}>
+        <Sidebar 
+            {...props}
+            collapsible={current.sidebarCollapsible || "offcanvas"} 
+            side={current.sidebarPosition || "left"} 
+            variant={current.sidebarVariantPref || "sidebar"} 
+        >
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:p-1.5!">
-                            <Link href="/">
+                            <Link href={current.defaultRoute || "/"}>
                                 {current.logoUrl ? (
-                                    <span className="flex size-[42px] items-center justify-center overflow-hidden rounded-lg bg-white">
+                                    <span className="flex size-[42px] items-center justify-center overflow-hidden rounded-lg bg-white border border-black/10">
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
                                             src={current.logoUrl}
@@ -105,14 +73,32 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </SidebarMenu>
             </SidebarHeader>
             <SidebarContent>
-                <NavMain items={data.navTop} />
-                <NavJourneys items={data.navJourneys} />
-                <NavJourneys items={data.navJira} label="JIRA Integration" />
-                <NavMain items={data.navTools} />
-                <NavSecondary items={data.navSecondary} className="mt-auto" />
+                {sectionOrder.map((sectionId) => {
+                    switch (sectionId) {
+                        case "top":
+                            return filteredNavTop.length > 0 ? (
+                                <NavMain key="top" items={filteredNavTop} />
+                            ) : null;
+                        case "journeys":
+                            return filteredNavJourneys.length > 0 ? (
+                                <NavJourneys key="journeys" items={filteredNavJourneys} />
+                            ) : null;
+                        case "jira":
+                            return filteredNavJira.length > 0 ? (
+                                <NavJourneys key="jira" items={filteredNavJira} label="JIRA Integration" />
+                            ) : null;
+                        case "tools":
+                            return filteredNavTools.length > 0 ? (
+                                <NavMain key="tools" items={filteredNavTools} />
+                            ) : null;
+                        default:
+                            return null;
+                    }
+                })}
+                <NavSecondary items={filteredNavSecondary} className="mt-auto" />
             </SidebarContent>
             <SidebarFooter>
-                <NavUser user={data.user} />
+                <NavUser user={navUser} />
             </SidebarFooter>
         </Sidebar>
     )

@@ -41,7 +41,7 @@ export default function RootLayout({
         {/* Restore theme before first paint — prevents flash */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('ui-theme')||'default';document.documentElement.setAttribute('data-theme',t);}catch(e){}`,
+            __html: `try{var t=localStorage.getItem('ui-theme')||'default';document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('ui-theme-dark')==='1')document.documentElement.classList.add('dark');}catch(e){}`,
           }}
         />
       </head>

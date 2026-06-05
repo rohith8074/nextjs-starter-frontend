@@ -49,7 +49,9 @@ export function EngagementCard({
             <span
               className={cn(
                 "text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full border flex-shrink-0",
-                typeBadgeColors[engagement.type] || "bg-black/[0.04] text-muted-foreground"
+                engagement.type.includes("TOUR") || engagement.type.includes("RUN")
+                  ? "bg-primary/5 text-primary border-primary/20"
+                  : typeBadgeColors[engagement.type] || "bg-black/[0.04] text-muted-foreground"
               )}
             >
               {engagement.type}

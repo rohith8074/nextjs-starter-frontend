@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FileSearch } from "lucide-react";
 import { useJourneyStream } from "@/hooks/use-journey-stream";
+import { useSkillAgent } from "@/hooks/use-skill-agent";
 import { JourneyLayout, FormField, FormInput, FormSelect, SampleDataToggle } from "@/components/journey-layout";
 
 const ENGAGEMENT_TYPES = [
@@ -15,6 +16,7 @@ const ENGAGEMENT_TYPES = [
 
 export default function PolicyAnalyzer() {
   const { state, execute } = useJourneyStream();
+  const agentId = useSkillAgent("policy-analyzer");
   const [sampleEnabled, setSampleEnabled] = useState(false);
   const [clientName, setClientName] = useState("");
   const [engagementType, setEngagementType] = useState(ENGAGEMENT_TYPES[0]);
@@ -35,7 +37,7 @@ export default function PolicyAnalyzer() {
   };
 
   const handleExecute = () => {
-    execute("policy-analyzer", { clientName, engagementType, clientIndustry, documentNotes });
+    execute(agentId, { clientName, engagementType, clientIndustry, documentNotes });
   };
 
   return (

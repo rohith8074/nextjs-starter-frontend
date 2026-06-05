@@ -51,8 +51,18 @@ export function InsightRow({
           <span className="text-muted-foreground"> — {insight.summary}</span>
         </p>
         <Link
-          href="/console"
-          className="inline-flex items-center text-[11px] font-medium text-primary hover:text-primary/80 transition-colors mt-1 opacity-0 group-hover:opacity-100"
+          href={
+            insight.actionLabel === "Review queue" ? "/pipeline" :
+            insight.actionLabel === "Open venue search" ? "/console" :
+            insight.actionLabel === "Investigate" ? "/agent-trace" :
+            insight.actionLabel === "Plan a tour" ? "/tools/skills/survey-designer" : "/console"
+          }
+          className={cn(
+            "inline-flex items-center text-xs font-semibold hover:underline mt-1.5 transition-colors",
+            insight.severity === "critical" ? "text-destructive" :
+            insight.severity === "warning" ? "text-amber-500" :
+            insight.severity === "positive" ? "text-emerald-600" : "text-primary"
+          )}
         >
           {insight.actionLabel ?? "Investigate"}
           <ArrowRight className="w-3 h-3 ml-0.5" />
