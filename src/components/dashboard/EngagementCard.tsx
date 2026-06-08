@@ -11,17 +11,20 @@ export const itemVariants = {
 };
 
 const typeBadgeColors: Record<string, string> = {
-  "Total Rewards Review": "bg-primary/10 text-primary border-primary/20",
-  "Health Benefits": "bg-success/10 text-success border-success/20",
-  "Workers Compensation": "bg-warning/10 text-warning border-warning/20",
-  Retirement: "bg-secondary/10 text-secondary border-secondary/20",
-  Compensation: "bg-primary/10 text-primary border-primary/20",
+  EMAIL:          "bg-primary/10 text-primary border-primary/20",
+  CALL:           "bg-success/10 text-success border-success/20",
+  "VIDEO CALL":   "bg-blue-500/10 text-blue-500 border-blue-500/20",
+  DEMO:           "bg-warning/10 text-warning border-warning/20",
+  "PROPOSAL SENT":"bg-purple-500/10 text-purple-500 border-purple-500/20",
+  MEETING:        "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
 };
 
-const PROGRESS_STEPS = ["survey", "policy", "competitive", "synthesis"] as const;
+const PROGRESS_STEPS = ["discovery", "demo", "proposal", "negotiation"] as const;
 const STEP_LABELS: Record<string, string> = {
-  competitive: "Comp.",
-  synthesis: "Synth.",
+  discovery:   "Discovery",
+  demo:        "Demo",
+  proposal:    "Proposal",
+  negotiation: "Negotiation",
 };
 
 export function EngagementCard({
@@ -69,7 +72,7 @@ export function EngagementCard({
                 <CircleDot
                   className={cn(
                     "w-2.5 h-2.5",
-                    engagement.progress[step]
+                    (engagement.progress as Record<string, boolean>)[step]
                       ? "text-primary drop-shadow-[0_0_4px_hsl(var(--primary)/0.4)]"
                       : "text-muted-foreground/20"
                   )}

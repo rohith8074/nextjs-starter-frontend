@@ -116,7 +116,7 @@ interface TraceTableProps {
   onRefreshAll?: () => void;
 }
 
-export function TraceTable({ traces, isLoading, onRefreshAll }: TraceTableProps) {
+export function TraceTable({ traces, isLoading }: TraceTableProps) {
   const router = useRouter();
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
@@ -139,14 +139,6 @@ export function TraceTable({ traces, isLoading, onRefreshAll }: TraceTableProps)
     return (
       <div className="w-full bg-card border border-border rounded-2xl p-8 flex flex-col items-center justify-center min-h-[400px]">
         <p className="text-sm font-semibold text-muted-foreground">No traces found for this period.</p>
-        {onRefreshAll && (
-          <button
-            onClick={onRefreshAll}
-            className="mt-3 px-4 py-1.5 rounded-xl border border-border bg-card text-xs font-bold text-muted-foreground hover:bg-muted/50 transition-colors"
-          >
-            Load all agent traces
-          </button>
-        )}
       </div>
     );
   }
@@ -216,14 +208,7 @@ export function TraceTable({ traces, isLoading, onRefreshAll }: TraceTableProps)
 
       {/* Pagination + Refresh All */}
       <div className="p-4 border-t border-border bg-black/[0.01] dark:bg-white/[0.01] flex items-center justify-between gap-4">
-        {onRefreshAll ? (
-          <button
-            onClick={onRefreshAll}
-            className="px-3 py-1.5 rounded-xl border border-border bg-card text-xs font-bold text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors"
-          >
-            ↺ Load all agent traces
-          </button>
-        ) : <div />}
+        <div />
 
         {totalPages > 1 && (
           <Pagination>

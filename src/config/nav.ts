@@ -13,6 +13,7 @@ import {
   IconUsers,
   IconChartHistogram,
   IconGitBranch,
+  IconDatabase,
 } from "@tabler/icons-react";
 import type { Icon } from "@tabler/icons-react";
 
@@ -32,6 +33,20 @@ export const navTop: NavItem[] = [
   { title: "Dashboard",     url: "/",          icon: IconDashboard      },
   { title: "Customers",     url: "/customers", icon: IconUsers          },
   { title: "Agent Console", url: "/console",   icon: IconTerminal2      },
+  { 
+    title: "Database Explorer",
+    url: "/database",  
+    icon: IconDatabase,
+    subItems: [
+      { title: "Accounts",       url: "/database?c=accounts",       icon: IconDatabase },
+      { title: "Contacts",       url: "/database?c=contacts",       icon: IconDatabase },
+      { title: "Engagements",    url: "/database?c=engagements",    icon: IconDatabase },
+      { title: "Intelligence",   url: "/database?c=intelligence",   icon: IconDatabase },
+      { title: "Signal History", url: "/database?c=signalHistory",  icon: IconDatabase },
+      { title: "Signals",        url: "/database?c=signals",        icon: IconDatabase },
+    ]
+  },
+  { title: "Analytics",     url: "/analytics", icon: IconChartBar       },
 ];
 
 export const navJira: NavItem[] = [
@@ -74,8 +89,11 @@ export const navUser = {
 /** Flat list of all routable pages — used by Settings visibility toggles. */
 export const pageRoutes: PageRoute[] = [
   { title: "Dashboard",               url: "/"                                      },
+  { title: "Customers",               url: "/customers"                             },
   { title: "Agent Traces",            url: "/agent-trace"                             },
   { title: "Agent Console",           url: "/console"                               },
+  { title: "Database Explorer",       url: "/database"                              },
+  { title: "Analytics",               url: "/analytics"                             },
   { title: "Pipeline Integration",    url: "/pipeline"                              },
   { title: "Survey Designer",         url: "/tools/skills/survey-designer"          },
   { title: "Policy Analyzer",         url: "/tools/skills/policy-analyzer"          },

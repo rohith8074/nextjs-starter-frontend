@@ -32,7 +32,11 @@ const SidebarLayout = ({ children }: { children: React.ReactNode }) => {
         pathname.startsWith("/users/") ||
         pathname === "/users" ||
         pathname === "/customers" ||
-        pathname.startsWith("/customers/");
+        pathname.startsWith("/customers/") ||
+        pathname === "/database" ||
+        pathname.startsWith("/database/") ||
+        pathname === "/analytics" ||
+        pathname.startsWith("/analytics/");
 
     return (
         <SidebarProvider

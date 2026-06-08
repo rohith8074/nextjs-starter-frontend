@@ -5,48 +5,6 @@ import Link from "next/link";
 import { useEnabledIntegrations } from "@/hooks/use-enabled-integrations";
 import type { SuggestedAction } from "@/lib/types";
 
-function ArtistAvatar({ client }: { client: string }) {
-  if (client === "Bad Bunny") {
-    return (
-      <span className="w-5 h-5 rounded-full bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center justify-center text-[10px] shrink-0 font-bold">
-        🐰
-      </span>
-    );
-  }
-  if (client === "Russell Peters") {
-    return (
-      <span className="w-5 h-5 rounded-full bg-slate-500/10 text-slate-400 border border-slate-500/20 flex items-center justify-center text-[10px] shrink-0 font-bold">
-        🎙️
-      </span>
-    );
-  }
-  if (client === "Diljit Dosanjh") {
-    return (
-      <span className="w-5 h-5 rounded-full bg-white text-black border border-white/20 flex items-center justify-center text-[10px] font-black shrink-0">
-        D
-      </span>
-    );
-  }
-  if (client === "Iron Maiden") {
-    return (
-      <span className="w-5 h-5 rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center text-[10px] shrink-0 font-bold">
-        🎸
-      </span>
-    );
-  }
-  if (client === "Rosalía") {
-    return (
-      <span className="w-5 h-5 rounded-full bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center text-[10px] shrink-0 font-bold">
-        💃
-      </span>
-    );
-  }
-  return (
-    <span className="w-5 h-5 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center text-[9px] shrink-0 font-bold">
-      {client.slice(0, 2).toUpperCase()}
-    </span>
-  );
-}
 
 const QUICK_CHIPS = [
   { icon: ClipboardList, label: "Plan a new tour", href: "/tools/skills/survey-designer" },
@@ -129,14 +87,19 @@ export function SearchBar({ query, onChange, onSubmit, suggestedActions }: Searc
         <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50 mb-3 select-none">
           Suggested Actions
         </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
+        <div className="flex flex-col divide-y divide-border/40">
           {suggestedActions.map((action, idx) => (
-            <Link key={idx} href={action.href} className="flex items-center gap-2.5 py-1 hover:opacity-85 transition-opacity group">
-              <ArtistAvatar client={action.client} />
-              <p className="text-xs text-foreground/80 flex-1 min-w-0 truncate">
-                {action.label} for <span className="font-semibold text-foreground">{action.client}</span>
-              </p>
-              <ArrowRight className="w-3.5 h-3.5 text-primary opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+            <Link
+              key={idx}
+              href={action.href}
+              className="flex items-center justify-between gap-3 py-2 hover:opacity-80 transition-opacity group"
+            >
+              <span className="text-xs text-foreground/75 truncate">
+                <span className="font-semibold text-foreground">{action.client}</span>
+                <span className="mx-1.5 text-muted-foreground/50">·</span>
+                {action.label}
+              </span>
+              <ArrowRight className="w-3 h-3 text-muted-foreground/40 group-hover:text-primary flex-shrink-0 transition-colors" />
             </Link>
           ))}
         </div>

@@ -52,10 +52,15 @@ export function InsightRow({
         </p>
         <Link
           href={
-            insight.actionLabel === "Review queue" ? "/pipeline" :
-            insight.actionLabel === "Open venue search" ? "/console" :
-            insight.actionLabel === "Investigate" ? "/agent-trace" :
-            insight.actionLabel === "Plan a tour" ? "/tools/skills/survey-designer" : "/console"
+            insight.actionLabel === "View account"          ? "/analytics" :
+            insight.actionLabel === "Prioritize outreach"   ? "/analytics" :
+            insight.actionLabel === "Investigate signal"    ? "/analytics" :
+            insight.actionLabel === "Review stack"          ? "/analytics" :
+            insight.actionLabel === "Schedule discovery"    ? "/analytics" :
+            insight.actionLabel === "Review queue"          ? "/pipeline"  :
+            insight.actionLabel === "Open venue search"     ? "/console"   :
+            insight.actionLabel === "Investigate"           ? "/agent-trace" :
+            insight.actionLabel === "Plan a tour"           ? "/tools/skills/survey-designer" : "/analytics"
           }
           className={cn(
             "inline-flex items-center text-xs font-semibold hover:underline mt-1.5 transition-colors",

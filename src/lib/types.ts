@@ -22,10 +22,10 @@ export interface EngagementData {
   client: string;
   type: string;
   progress: {
-    survey: boolean;
-    policy: boolean;
-    competitive: boolean;
-    synthesis: boolean;
+    discovery:   boolean;
+    demo:        boolean;
+    proposal:    boolean;
+    negotiation: boolean;
   };
   lastActivity: string;
   industry: string;

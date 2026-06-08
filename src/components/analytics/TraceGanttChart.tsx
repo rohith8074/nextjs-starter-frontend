@@ -115,7 +115,7 @@ export function TraceGanttChart({ data, isLoading, onClose }: TraceGanttChartPro
                   <div className="flex-1 relative h-8 bg-transparent group-hover:bg-muted/30 transition-colors rounded-lg">
                     <div 
                       className={cn(
-                        "absolute top-1.5 bottom-1.5 rounded-full shadow-sm flex items-center px-2 min-w-[20px] transition-all",
+                        "absolute top-1.5 bottom-1.5 rounded-full shadow-sm flex items-center justify-center px-1 min-w-[24px] transition-all overflow-hidden",
                         getColor(span.type, span.status)
                       )}
                       style={{
@@ -123,12 +123,9 @@ export function TraceGanttChart({ data, isLoading, onClose }: TraceGanttChartPro
                         width: `${widthPercent}%`
                       }}
                     >
-                      {/* Only show duration if bar is wide enough */}
-                      {widthPercent > 10 && (
-                        <span className="text-[9px] font-bold opacity-90 truncate mx-auto">
-                          {duration}ms
-                        </span>
-                      )}
+                      <span className="text-[9px] font-bold text-white truncate px-1">
+                        {duration}ms
+                      </span>
                     </div>
                     
                     {/* Tooltip via Group Hover */}

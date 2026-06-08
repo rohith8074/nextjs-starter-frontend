@@ -25,7 +25,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
     // Filtering hidden pages
     const hiddenPages = current.hiddenPages || [];
-    const filteredNavTop       = navTop.filter(item => !hiddenPages.includes(item.url));
+    const filteredNavTop = navTop
+        .map(group => ({
+            ...group,
+            ...(group.subItems ? { subItems: group.subItems.filter(sub => !hiddenPages.includes(sub.url)) } : {})
+        }))
+        .filter(group => !hiddenPages.includes(group.url) && (group.subItems ? group.subItems.length > 0 : true));
     const filteredNavJourneys  = navJourneys.filter(item => !hiddenPages.includes(item.url));
     const filteredNavJira      = navJira.filter(item => !hiddenPages.includes(item.url));
 
