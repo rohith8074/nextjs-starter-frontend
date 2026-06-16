@@ -114,9 +114,10 @@ interface TraceTableProps {
   traces: Trace[];
   isLoading: boolean;
   onRefreshAll?: () => void;
+  basePath?: string;
 }
 
-export function TraceTable({ traces, isLoading }: TraceTableProps) {
+export function TraceTable({ traces, isLoading, basePath = "/agent-trace/traces" }: TraceTableProps) {
   const router = useRouter();
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
@@ -163,7 +164,7 @@ export function TraceTable({ traces, isLoading }: TraceTableProps) {
             {paginatedTraces.map((trace) => (
               <tr
                 key={trace.id}
-                onClick={() => trace.id && router.push(`/agent-trace/traces/${trace.id}`)}
+                onClick={() => trace.id && router.push(`${basePath}/${trace.id}`)}
                 className="group hover:bg-muted/10 cursor-pointer transition-colors"
               >
                 <td className="py-3 px-5">

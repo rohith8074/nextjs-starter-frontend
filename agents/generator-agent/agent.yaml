@@ -1,0 +1,22 @@
+spec_version: "0.1.0"
+name: generator-agent
+version: 1.0.0
+description: >
+  Converts approved workflow design into executable artifacts.
+  Produces workflow JSON (React Flow compatible), agent.yaml for each node,
+  and skills.md for each node. Also syncs UI edits back to agent files.
+model:
+  preferred: "openai:gpt-4o"
+  fallback:
+    - "anthropic:claude-sonnet-4-6"
+tools:
+  - read
+  - write
+  - memory
+skills:
+  - skills/workflow-generation
+runtime:
+  max_turns: 20
+squad: generation
+reports_to: chief-orchestrator
+lyzr_agent_id: "6a3143989a04b7e3ffb1a9c0"

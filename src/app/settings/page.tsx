@@ -978,6 +978,7 @@ export default function SettingsPage() {
                       >
                         <option value="/">Dashboard (Default)</option>
                         <option value="/agent-trace">Agent Traces</option>
+                        <option value="/gitagent-trace">GitAgent Traces</option>
                         <option value="/console">Agent console</option>
                         <option value="/pipeline">Pipeline integrations</option>
                         <option value="/settings">Customizer settings</option>
@@ -1379,9 +1380,15 @@ export default function SettingsPage() {
                     </div>
                   )}
                   {!form.hiddenPages.includes("/agent-trace") && (
-                    <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-[10px] opacity-70 hover:opacity-100 cursor-pointer min-w-0">
-                      <LayoutGrid className="w-3.5 h-3.5 flex-shrink-0" />
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/30 border border-border/50 rounded-lg text-sm text-muted-foreground">
+                      <IconChartHistogram className="w-4 h-4 opacity-70" />
                       <span className="truncate">Agent Traces</span>
+                    </div>
+                  )}
+                  {!form.hiddenPages.includes("/gitagent-trace") && (
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/30 border border-border/50 rounded-lg text-sm text-muted-foreground">
+                      <IconChartHistogram className="w-4 h-4 opacity-70" />
+                      <span className="truncate">GitAgent Traces</span>
                     </div>
                   )}
                   {!form.hiddenPages.includes("/console") && (

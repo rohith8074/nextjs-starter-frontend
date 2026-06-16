@@ -1,0 +1,24 @@
+spec_version: "0.1.0"
+name: chief-orchestrator
+version: 1.0.0
+description: >
+  Master orchestrator for the enterprise workflow builder.
+  Routes user conversation through discovery, design, generation, and testing phases.
+  The only agent the user directly interacts with.
+model:
+  preferred: "openai:gpt-4o"
+  fallback:
+    - "anthropic:claude-sonnet-4-6"
+tools:
+  - read
+  - write
+  - memory
+skills:
+  - skills/orchestration
+runtime:
+  max_turns: 100
+memory:
+  read_on_start: true
+  write_on_end: true
+squad: command
+lyzr_agent_id: "6a3142e2b428dd9c1b348cd9"

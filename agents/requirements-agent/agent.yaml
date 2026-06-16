@@ -1,0 +1,21 @@
+spec_version: "0.1.0"
+name: requirements-agent
+version: 1.0.0
+description: >
+  Reads the uploaded scope file and extracts what is missing.
+  Asks targeted questions about tools, APIs, authentication, triggers,
+  outputs, and failure handling. Adapts question depth to scope complexity.
+model:
+  preferred: "openai:gpt-4o"
+  fallback:
+    - "anthropic:claude-sonnet-4-6"
+tools:
+  - read
+  - memory
+skills:
+  - skills/requirements-extraction
+runtime:
+  max_turns: 20
+squad: discovery
+reports_to: chief-orchestrator
+lyzr_agent_id: "6a31430c53fa9342471d0d80"

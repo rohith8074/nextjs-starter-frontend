@@ -1,0 +1,22 @@
+spec_version: "0.1.0"
+name: prophet-icp-agent
+version: 1.0.0
+description: Prophet ICP — B2B sales intelligence agent for signal detection, account prioritisation, and SDR guidance
+
+model:
+  preferred: "lyzr:693f6f1d11f992bd361d469a@https://agent-prod.studio.lyzr.ai/v4"
+  fallback:
+    - "anthropic:claude-sonnet-4-6"
+    - "openai:gpt-4o"
+  constraints:
+    temperature: 0.3
+    max_tokens: 4096
+
+tools:
+  - read
+  - write
+  - memory
+
+runtime:
+  max_turns: 50
+  timeout: 120

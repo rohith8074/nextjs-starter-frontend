@@ -26,6 +26,8 @@ const SidebarLayout = ({ children }: { children: React.ReactNode }) => {
         pathname.startsWith("/pipeline/") ||
         pathname === "/agent-trace" ||
         pathname.startsWith("/agent-trace/") ||
+        pathname === "/gitagent-trace" ||
+        pathname.startsWith("/gitagent-trace/") ||
         pathname === "/settings" ||
         pathname.startsWith("/settings/") ||
         pathname.startsWith("/tools/") ||
@@ -36,7 +38,9 @@ const SidebarLayout = ({ children }: { children: React.ReactNode }) => {
         pathname === "/database" ||
         pathname.startsWith("/database/") ||
         pathname === "/analytics" ||
-        pathname.startsWith("/analytics/");
+        pathname.startsWith("/analytics/") ||
+        pathname === "/workflow" ||
+        pathname.startsWith("/workflow/");
 
     return (
         <SidebarProvider
@@ -50,9 +54,9 @@ const SidebarLayout = ({ children }: { children: React.ReactNode }) => {
             }
         >
             <AppSidebar />
-            <SidebarInset className="overflow-y-auto overflow-x-hidden">
+            <SidebarInset className={isWorkspace ? "overflow-hidden flex flex-col" : "overflow-y-auto overflow-x-hidden"}>
                 <SiteHeader />
-                <div className={isWorkspace ? "flex-1 flex flex-col w-full min-w-0" : "page-container flex-1 flex flex-col"}>
+                <div className={isWorkspace ? "flex-1 min-h-0 flex flex-col w-full" : "page-container flex-1 flex flex-col"}>
                     {isHidden ? (
                         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center min-h-[60vh]">
                             <div className="w-16 h-16 bg-muted/50 rounded-2xl flex items-center justify-center mb-6">

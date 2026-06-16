@@ -1,0 +1,21 @@
+spec_version: "0.1.0"
+name: test-runner
+version: 1.0.0
+description: >
+  Simulates workflow execution with realistic dummy data.
+  Steps through each node, shows what each agent would do,
+  and visualizes how data flows from one node to the next.
+model:
+  preferred: "openai:gpt-4o"
+  fallback:
+    - "anthropic:claude-sonnet-4-6"
+tools:
+  - read
+  - memory
+skills:
+  - skills/workflow-testing
+runtime:
+  max_turns: 50
+squad: testing
+reports_to: chief-orchestrator
+lyzr_agent_id: "6a3143cee603c66aaa31a351"

@@ -14,6 +14,7 @@ import {
   IconChartHistogram,
   IconGitBranch,
   IconDatabase,
+  IconHierarchy2,
 } from "@tabler/icons-react";
 import type { Icon } from "@tabler/icons-react";
 
@@ -30,9 +31,10 @@ export interface PageRoute {
 }
 
 export const navTop: NavItem[] = [
-  { title: "Dashboard",     url: "/",          icon: IconDashboard      },
-  { title: "Customers",     url: "/customers", icon: IconUsers          },
-  { title: "Agent Console", url: "/console",   icon: IconTerminal2      },
+  { title: "Dashboard",        url: "/",          icon: IconDashboard  },
+  { title: "Workflow Builder", url: "/workflow",  icon: IconHierarchy2 },
+  { title: "Customers",        url: "/customers", icon: IconUsers      },
+  { title: "Agent Console",    url: "/console",   icon: IconTerminal2  },
   { 
     title: "Database Explorer",
     url: "/database",  
@@ -62,6 +64,7 @@ export const navJourneys: NavItem[] = [
 
 export const navTools: NavItem[] = [
   { title: "Agent Traces",  url: "/agent-trace", icon: IconChartHistogram },
+  { title: "GitAgent Traces", url: "/gitagent-trace", icon: IconChartHistogram },
   {
     title: "Tools & Config",
     url: "/tools",
@@ -89,8 +92,10 @@ export const navUser = {
 /** Flat list of all routable pages — used by Settings visibility toggles. */
 export const pageRoutes: PageRoute[] = [
   { title: "Dashboard",               url: "/"                                      },
+  { title: "Workflow Builder",        url: "/workflow"                              },
   { title: "Customers",               url: "/customers"                             },
   { title: "Agent Traces",            url: "/agent-trace"                             },
+  { title: "GitAgent Traces",         url: "/gitagent-trace"                        },
   { title: "Agent Console",           url: "/console"                               },
   { title: "Database Explorer",       url: "/database"                              },
   { title: "Analytics",               url: "/analytics"                             },

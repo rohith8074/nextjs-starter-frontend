@@ -1,0 +1,22 @@
+spec_version: "0.1.0"
+name: workflow-architect
+version: 1.0.0
+description: >
+  Designs workflow structure from confirmed requirements.
+  Selects orchestration patterns (sequential, parallel, conditional, retry, mediator).
+  Produces 1-3 workflow variants depending on scope complexity.
+model:
+  preferred: "openai:gpt-4o"
+  fallback:
+    - "anthropic:claude-sonnet-4-6"
+tools:
+  - read
+  - write
+  - memory
+skills:
+  - skills/workflow-design
+runtime:
+  max_turns: 25
+squad: design
+reports_to: chief-orchestrator
+lyzr_agent_id: "6a314332855b7dfbda75a0c1"
